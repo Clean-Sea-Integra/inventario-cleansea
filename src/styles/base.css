@@ -1,0 +1,38 @@
+/* Estética Clean Sea: colores, tipografías y header común */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --navy:    #0B1E1C;
+  --teal:    #1A7A6E;
+  --teal2:   #22998A;
+  --blue:    #235C96;
+  --bg:      #F0F6F5;
+  --surface: #FFFFFF;
+  --border:  #C8E0DC;
+  --text:    #0B1E1C;
+  --muted:   #5A8A83;
+  --sans: 'Montserrat', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+.header { background: var(--navy); height: 64px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; box-shadow: 2px 0 8px rgba(11,30,28,.15); position: sticky; top: 0; z-index: 10; }
+.header-brand { display: flex; align-items: center; gap: 12px; }
+.header-logo { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.2); }
+.header-main { font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 1.5px; text-transform: uppercase; }
+.header-sub { font-size: 9px; color: rgba(255,255,255,.45); font-family: var(--mono); margin-top: 1px; }
+.back-btn { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: rgba(255,255,255,.7); font-size: 10px; font-weight: 600; padding: 5px 12px; border-radius: 6px; text-decoration: none; white-space: nowrap; }
+.back-btn:hover { background: rgba(255,255,255,.2); color: #fff; }
+
+.aviso { max-width: 480px; margin: 48px auto; padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; text-align: center; }
+.aviso p { margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 600px) {
+  .header { height: 52px; padding: 0 12px; }
+  .header-main { font-size: 11px; letter-spacing: .5px; }
+  .header-sub { display: none; }
+  .header-logo { width: 28px; height: 28px; }
+  .aviso { margin: 24px 12px; }
+}
