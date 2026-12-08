@@ -76,3 +76,48 @@ export async function leerEquipos() {
     ubicaciones: [...ubicaciones].sort(porNombre),
   };
 }
+
+// Una fila por una columna, o null si no existe.
+async function leerUna(tabla, columnas, campo, valor) {
+  if (!valor) return null;
+  const { data, error } = await supabase.from(tabla).select(columnas).eq(campo, valor).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+// Todos los datos de un equipo por su código, o null si no existe.
+export async function leerEquipo(codigo) {
+  const equipo = await leerUna(
+    "inv_equipos",
+    "codigo, codigo_anterior, articulo_id, fabricante, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, notas, fecha_ult_mant, fecha_prox_mant, activo, fecha_baja, motivo_baja",
+    "codigo",
+    codigo,
+  );
+  if (!equipo) return null;
+
+  const [articulo, ubicacion, lugar] = await Promise.all([
+    leerUna("inv_catalogo", "nombre, familia_id, subtipo_id, fabricante, modelo, capacidad, lleva_mantenimiento, frecuencia_mant_dias", "id", equipo.articulo_id),
+    leerUna("inv_ubicaciones", "nombre", "id", equipo.ubicacion_id),
+    leerUna("inv_lugares", "nombre", "id", equipo.lugar_id),
+  ]);
+  const [familia, subtipo] = await Promise.all([
+    leerUna("inv_familias", "nombre", "id", articulo?.familia_id),
+    leerUna("inv_subtipos", "nombre", "id", articulo?.subtipo_id),
+  ]);
+
+  return {
+    ...equipo,
+    articulo: articulo?.nombre,
+    familia: familia?.nombre,
+    subtipo: subtipo?.nombre,
+    // El fabricante del equipo manda; si no tiene, el del catálogo.
+    fabricante: equipo.fabricante ?? articulo?.fabricante,
+    modelo: articulo?.modelo,
+    capacidad: articulo?.capacidad,
+    llevaMantenimiento: articulo?.lleva_mantenimiento ?? false,
+    frecuenciaDias: articulo?.frecuencia_mant_dias,
+    ubicacion: ubicacion?.nombre,
+    lugar: lugar?.nombre,
+    vencido: Boolean(equipo.fecha_prox_mant) && equipo.fecha_prox_mant < hoy(),
+  };
+}

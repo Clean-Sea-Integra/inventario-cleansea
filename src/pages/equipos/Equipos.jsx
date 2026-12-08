@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { leerEquipos } from "../../api/inventario";
 import { fecha, normalizar, numero } from "../../lib/formatos";
 import BadgeEstado from "../../components/BadgeEstado";
@@ -27,6 +27,7 @@ export default function Equipos() {
   const [verFiltros, setVerFiltros] = useState(false);
   // Búsqueda, filtros y página quedan en la dirección: se conservan al volver.
   const [params, setParams] = useSearchParams();
+  const navegar = useNavigate();
 
   useEffect(() => {
     let vigente = true;
@@ -38,6 +39,10 @@ export default function Equipos() {
 
   const q = params.get("q") ?? "";
   const f = Object.fromEntries(FILTROS.map((k) => [k, params.get(k) ?? ""]));
+
+  // La ficha recibe los filtros actuales para poder volver igual.
+  const volver = params.toString() ? `?${params}` : "";
+  const abrir = (codigo) => navegar(`/equipos/${codigo}`, { state: { volver } });
 
   function cambiar(cambios) {
     const nuevos = new URLSearchParams(params);
@@ -138,8 +143,12 @@ export default function Equipos() {
           </thead>
           <tbody>
             {visibles.map((e) => (
-              <tr key={e.id}>
-                <td className="codigo">{e.codigo}</td>
+              <tr key={e.id} className="fila-link" onClick={() => abrir(e.codigo)}>
+                <td className="codigo">
+                  <Link to={`/equipos/${e.codigo}`} state={{ volver }} onClick={(ev) => ev.stopPropagation()}>
+                    {e.codigo}
+                  </Link>
+                </td>
                 <td>{e.articulo}</td>
                 <td className="solo-grande">{e.familia}</td>
                 <td>{e.ubicacion}</td>

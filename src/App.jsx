@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 import { leerPerfil, salir } from "./api/sesion";
 import Login from "./pages/login/Login";
 import Equipos from "./pages/equipos/Equipos";
+import Ficha from "./pages/equipos/Ficha";
 
 const PORTAL_URL = "https://clean-sea-portal.vercel.app";
 
@@ -76,6 +77,7 @@ export default function App() {
         </div>
         <Routes>
           <Route path="/equipos" element={<Equipos />} />
+          <Route path="/equipos/:codigo" element={<Ficha />} />
           <Route path="/stock" element={
             <Aviso titulo="Stock">
               <p>Esta pantalla llega en la próxima pieza.</p>
