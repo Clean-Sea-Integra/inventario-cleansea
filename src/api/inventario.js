@@ -121,3 +121,57 @@ export async function leerEquipo(codigo) {
     vencido: Boolean(equipo.fecha_prox_mant) && equipo.fecha_prox_mant < hoy(),
   };
 }
+
+// Líneas de stock con los nombres ya resueltos, más las listas para filtrar.
+export async function leerStock() {
+  const [stock, catalogo, familias, subtipos, ubicaciones, lugares, alias] = await Promise.all([
+    leerTodo("inv_stock", "id, articulo_id, ubicacion_id, lugar_id, cantidad, notas, codigos_anteriores"),
+    leerTodo("inv_catalogo", "id, nombre, familia_id, subtipo_id, unidad_medida"),
+    leerTodo("inv_familias", "id, nombre"),
+    leerTodo("inv_subtipos", "id, nombre, familia_id"),
+    leerTodo("inv_ubicaciones", "id, nombre"),
+    leerTodo("inv_lugares", "id, nombre"),
+    leerTodo("inv_alias", "id, articulo_id, alias"),
+  ]);
+
+  const articulos = porId(catalogo);
+  const familia = porId(familias);
+  const ubicacion = porId(ubicaciones);
+  const lugar = porId(lugares);
+
+  const aliasDe = new Map();
+  for (const a of alias) {
+    aliasDe.set(a.articulo_id, `${aliasDe.get(a.articulo_id) ?? ""} ${a.alias}`);
+  }
+
+  const lineas = stock
+    .map((s) => {
+      const art = articulos.get(s.articulo_id);
+      const nombreLugar = lugar.get(s.lugar_id)?.nombre ?? "";
+      return {
+        ...s,
+        cantidad: Number(s.cantidad),
+        articulo: art?.nombre ?? "",
+        unidad: art?.unidad_medida ?? "",
+        familiaId: art?.familia_id ?? "",
+        familia: familia.get(art?.familia_id)?.nombre ?? "",
+        subtipoId: art?.subtipo_id ?? "",
+        ubicacion: ubicacion.get(s.ubicacion_id)?.nombre ?? "",
+        lugar: nombreLugar,
+        busqueda: normalizar(
+          [art?.nombre, aliasDe.get(s.articulo_id), nombreLugar, s.notas, s.codigos_anteriores?.join(" ")].join(" "),
+        ),
+      };
+    })
+    .sort((a, b) =>
+      a.articulo.localeCompare(b.articulo, "es")
+      || a.ubicacion.localeCompare(b.ubicacion, "es")
+      || a.lugar.localeCompare(b.lugar, "es"));
+
+  return {
+    lineas,
+    familias: [...familias].sort(porNombre),
+    subtipos: [...subtipos].sort(porNombre),
+    ubicaciones: [...ubicaciones].sort(porNombre),
+  };
+}

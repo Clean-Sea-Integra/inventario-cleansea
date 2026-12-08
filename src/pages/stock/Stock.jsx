@@ -1,0 +1,177 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { leerStock } from "../../api/inventario";
+import { normalizar, numero } from "../../lib/formatos";
+import Filtro from "../../components/Filtro";
+
+const FILTROS = ["familia", "subtipo", "ubicacion"];
+const conId = (lista) => lista.map((x) => ({ valor: x.id, texto: x.nombre }));
+
+// Suma por artículo. Nunca entre artículos distintos: tienen distintas unidades.
+function totalizar(lineas) {
+  const totales = new Map();
+  for (const l of lineas) {
+    const t = totales.get(l.articulo_id)
+      ?? { id: l.articulo_id, articulo: l.articulo, familia: l.familia, unidad: l.unidad, cantidad: 0, ubicaciones: new Set() };
+    t.cantidad += l.cantidad;
+    t.ubicaciones.add(l.ubicacion);
+    totales.set(l.articulo_id, t);
+  }
+  return [...totales.values()];
+}
+
+function Cantidad({ fila }) {
+  return <td className="derecha cantidad">{numero(fila.cantidad)} <span className="tenue">{fila.unidad}</span></td>;
+}
+
+function Detalle({ lineas }) {
+  return (
+    <table className="tabla">
+      <thead>
+        <tr>
+          <th>Artículo</th>
+          <th className="solo-grande">Familia</th>
+          <th>Ubicación</th>
+          <th className="solo-grande">Lugar</th>
+          <th className="derecha">Cantidad</th>
+          <th className="solo-grande">Notas</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lineas.map((l) => (
+          <tr key={l.id}>
+            <td>
+              {l.articulo}
+              {/* En el celular el lugar y las notas van acá abajo. */}
+              {(l.lugar || l.notas) && (
+                <div className="solo-chico">{[l.lugar, l.notas].filter(Boolean).join(" · ")}</div>
+              )}
+            </td>
+            <td className="solo-grande">{l.familia}</td>
+            <td>{l.ubicacion}</td>
+            <td className="solo-grande">{l.lugar}</td>
+            <Cantidad fila={l} />
+            <td className="solo-grande notas">{l.notas}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Totales({ lineas }) {
+  return (
+    <table className="tabla">
+      <thead>
+        <tr>
+          <th>Artículo</th>
+          <th className="solo-grande">Familia</th>
+          <th className="derecha">Ubicaciones</th>
+          <th className="derecha">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {totalizar(lineas).map((t) => (
+          <tr key={t.id}>
+            <td>{t.articulo}</td>
+            <td className="solo-grande">{t.familia}</td>
+            <td className="derecha">{t.ubicaciones.size}</td>
+            <Cantidad fila={t} />
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export default function Stock() {
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
+  const [verFiltros, setVerFiltros] = useState(false);
+  const [params, setParams] = useSearchParams();
+
+  useEffect(() => {
+    let vigente = true;
+    leerStock()
+      .then((d) => vigente && setDatos(d))
+      .catch(() => vigente && setError(true));
+    return () => { vigente = false; };
+  }, [intento]);
+
+  if (error) {
+    return (
+      <main className="aviso">
+        <h1>No se pudo cargar el stock</h1>
+        <p>Verificá tu conexión e intentá de nuevo.</p>
+        <button className="btn" onClick={() => { setError(false); setIntento(intento + 1); }}>Reintentar</button>
+      </main>
+    );
+  }
+  if (!datos) return <main className="aviso"><h1>Cargando stock…</h1></main>;
+
+  const q = params.get("q") ?? "";
+  const porTotal = params.get("vista") === "total";
+  const f = Object.fromEntries(FILTROS.map((k) => [k, params.get(k) ?? ""]));
+  const activos = FILTROS.filter((k) => f[k]).length;
+
+  function cambiar(cambios) {
+    const nuevos = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(cambios)) {
+      if (v) nuevos.set(k, v);
+      else nuevos.delete(k);
+    }
+    setParams(nuevos, { replace: true });
+  }
+
+  const palabras = normalizar(q).split(" ").filter(Boolean);
+  const filtradas = datos.lineas.filter((l) =>
+    palabras.every((p) => l.busqueda.includes(p))
+    && (!f.familia || l.familiaId === f.familia)
+    && (!f.subtipo || l.subtipoId === f.subtipo)
+    && (!f.ubicacion || l.ubicacion_id === f.ubicacion));
+
+  const cuantos = porTotal ? new Set(filtradas.map((l) => l.articulo_id)).size : filtradas.length;
+  const nombre = porTotal ? ["artículo", "artículos"] : ["línea", "líneas"];
+
+  return (
+    <main className="pie">
+      <div className="barra">
+        <input className="buscador" type="search" value={q} onChange={(e) => cambiar({ q: e.target.value })}
+          placeholder="Buscar artículo o lugar" aria-label="Buscar stock" />
+        <button className="page-btn ver-filtros" onClick={() => setVerFiltros(!verFiltros)} aria-expanded={verFiltros}>
+          Filtros{activos > 0 ? ` (${activos})` : ""}
+        </button>
+        <div className={`filtros ${verFiltros ? "abiertos" : ""}`}>
+          <Filtro todos="Todas las familias" valor={f.familia} opciones={conId(datos.familias)}
+            onChange={(v) => cambiar({ familia: v, subtipo: "" })} />
+          <Filtro todos="Todos los subtipos" valor={f.subtipo} disabled={!f.familia}
+            opciones={conId(datos.subtipos.filter((s) => s.familia_id === f.familia))}
+            onChange={(v) => cambiar({ subtipo: v })} />
+          <Filtro todos="Todas las ubicaciones" valor={f.ubicacion} opciones={conId(datos.ubicaciones)}
+            onChange={(v) => cambiar({ ubicacion: v })} />
+        </div>
+      </div>
+
+      <div className="resumen">
+        <span>{cuantos} {nombre[cuantos === 1 ? 0 : 1]}</span>
+        {(q || activos > 0) && (
+          <button className="enlace" onClick={() => cambiar({ q: "", familia: "", subtipo: "", ubicacion: "" })}>
+            Limpiar filtros
+          </button>
+        )}
+        <div className="vistas">
+          <button className={`page-btn ${porTotal ? "" : "activa"}`} aria-pressed={!porTotal}
+            onClick={() => cambiar({ vista: "" })}>Detalle</button>
+          <button className={`page-btn ${porTotal ? "activa" : ""}`} aria-pressed={porTotal}
+            onClick={() => cambiar({ vista: "total" })}>Total por artículo</button>
+        </div>
+      </div>
+
+      <div className="tabla-marco">
+        {porTotal ? <Totales lineas={filtradas} /> : <Detalle lineas={filtradas} />}
+        {filtradas.length === 0 && <p className="sin-resultados">No hay stock con esos filtros.</p>}
+      </div>
+    </main>
+  );
+}

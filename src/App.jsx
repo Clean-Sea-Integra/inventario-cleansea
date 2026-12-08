@@ -5,6 +5,7 @@ import { leerPerfil, salir } from "./api/sesion";
 import Login from "./pages/login/Login";
 import Equipos from "./pages/equipos/Equipos";
 import Ficha from "./pages/equipos/Ficha";
+import Stock from "./pages/stock/Stock";
 
 const PORTAL_URL = "https://clean-sea-portal.vercel.app";
 
@@ -78,11 +79,7 @@ export default function App() {
         <Routes>
           <Route path="/equipos" element={<Equipos />} />
           <Route path="/equipos/:codigo" element={<Ficha />} />
-          <Route path="/stock" element={
-            <Aviso titulo="Stock">
-              <p>Esta pantalla llega en la próxima pieza.</p>
-            </Aviso>
-          } />
+          <Route path="/stock" element={<Stock />} />
           <Route path="*" element={<Navigate to="/equipos" replace />} />
         </Routes>
       </>
