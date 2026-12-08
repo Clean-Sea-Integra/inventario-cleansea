@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { supabase } from "./lib/supabase";
 import { leerPerfil, salir } from "./api/sesion";
 import Login from "./pages/login/Login";
+import Equipos from "./pages/equipos/Equipos";
 
 const PORTAL_URL = "https://clean-sea-portal.vercel.app";
 
@@ -63,9 +65,25 @@ export default function App() {
     );
   } else {
     contenido = (
-      <Aviso titulo="En construcción">
-        <p>Estamos armando el nuevo módulo de inventario.</p>
-      </Aviso>
+      <>
+        <div className="hero">
+          <div className="hero-eyebrow">Sistema de inventario</div>
+          <h1 className="hero-title">Equipamiento <span>operativo</span></h1>
+          <nav className="tabs">
+            <NavLink to="/equipos" className="tab-btn">Equipos</NavLink>
+            <NavLink to="/stock" className="tab-btn">Stock</NavLink>
+          </nav>
+        </div>
+        <Routes>
+          <Route path="/equipos" element={<Equipos />} />
+          <Route path="/stock" element={
+            <Aviso titulo="Stock">
+              <p>Esta pantalla llega en la próxima pieza.</p>
+            </Aviso>
+          } />
+          <Route path="*" element={<Navigate to="/equipos" replace />} />
+        </Routes>
+      </>
     );
   }
 

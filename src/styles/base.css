@@ -34,8 +34,11 @@ button.back-btn { font-family: var(--sans); cursor: pointer; }
 .aviso p { margin-top: 8px; color: var(--muted); font-size: 13px; }
 
 @media (max-width: 600px) {
-  .header { height: 52px; padding: 0 12px; }
-  .header-main { font-size: 11px; letter-spacing: .5px; }
+  .header { height: 52px; padding: 0 10px; gap: 8px; }
+  .header-brand { gap: 8px; min-width: 0; }
+  .header-acciones { gap: 6px; flex-shrink: 0; }
+  .back-btn { padding: 5px 8px; }
+  .header-main { font-size: 10px; letter-spacing: .3px; }
   .header-sub { display: none; }
   .header-nombre { display: none; }
   .header-logo { width: 28px; height: 28px; }

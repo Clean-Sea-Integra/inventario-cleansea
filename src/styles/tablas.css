@@ -1,0 +1,72 @@
+/* Franja de título y pestañas, filtros, tablas y paginación (estilo de la app anterior) */
+.hero { background: linear-gradient(135deg, var(--navy) 0%, #0f2825 50%, #0a1f1d 100%); padding: 28px 24px 0; }
+.hero-eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: 3px; color: rgba(255,255,255,.4); text-transform: uppercase; margin-bottom: 8px; }
+.hero-title { font-size: 26px; font-weight: 800; color: #fff; margin-bottom: 18px; }
+.hero-title span { color: #6EE7DE; }
+.tabs { display: flex; border-top: 1px solid rgba(255,255,255,.1); }
+.tab-btn { font-size: 12px; font-weight: 600; letter-spacing: .3px; padding: 14px 22px; color: rgba(255,255,255,.5); text-decoration: none; border-bottom: 3px solid transparent; }
+.tab-btn:hover { color: rgba(255,255,255,.8); }
+.tab-btn.active { color: #6EE7DE; border-bottom-color: #6EE7DE; }
+
+.barra { margin: 20px 24px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.buscador { flex: 1 1 100%; min-width: 0; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; font-family: var(--sans); font-size: 12px; color: var(--text); outline: none; }
+.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.filtro { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: var(--sans); font-size: 12px; color: var(--text); background: #fff; outline: none; cursor: pointer; min-width: 150px; }
+.filtro:disabled { opacity: .5; cursor: not-allowed; }
+.buscador:focus, .filtro:focus { border-color: var(--teal); }
+.check { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
+.ver-filtros { display: none; }
+
+.resumen { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 24px 10px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.enlace { background: none; border: none; color: var(--teal); font-family: var(--sans); font-size: 11px; font-weight: 700; cursor: pointer; }
+
+.tabla-marco { overflow-x: auto; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.tabla { width: 100%; border-collapse: collapse; }
+.tabla th { font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.tabla td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 12px; vertical-align: middle; }
+.tabla tr:last-child td { border-bottom: none; }
+.tabla tbody tr:hover td { background: #E8F4F2; }
+.tabla .derecha { text-align: right; }
+.codigo { font-family: var(--mono); font-weight: 500; white-space: nowrap; }
+.tenue { color: var(--muted); }
+.tabla .vacio { text-align: center; color: var(--muted); padding: 32px; }
+
+.badge { display: inline-block; font-family: var(--mono); font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 4px; letter-spacing: .3px; white-space: nowrap; border: 1px solid var(--border); }
+.badge-verde    { background: #D1FAE5; color: #065F46; border-color: #A7F3D0; }
+.badge-azul     { background: #DBEAFE; color: #1E40AF; border-color: #BFDBFE; }
+.badge-amarillo { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+.badge-rojo     { background: #FEE2E2; color: #991B1B; border-color: #FECACA; }
+
+.paginacion { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 16px 12px 40px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.page-btn { font-family: var(--sans); font-size: 11px; font-weight: 600; padding: 7px 12px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--navy); }
+.page-btn:hover:not(:disabled) { background: var(--navy); color: #fff; border-color: var(--navy); }
+.page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Celular: solo código, artículo, ubicación y estado; filtros plegados */
+@media (max-width: 768px) {
+  .solo-grande { display: none; }
+  .hero { padding: 16px 12px 0; }
+  .hero-eyebrow { display: none; }
+  .hero-title { font-size: 18px; margin-bottom: 10px; }
+  .tab-btn { padding: 12px 18px; }
+  .barra { margin: 12px 12px 0; padding: 12px; gap: 8px; }
+  .buscador { flex: 1 1 0; font-size: 16px; }
+  .ver-filtros { display: block; padding: 9px 12px; }
+  .filtros { display: none; width: 100%; }
+  .filtros.abiertos { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .filtro { width: 100%; font-size: 16px; }
+  .check { padding: 6px 0; }
+  .resumen { padding: 12px 12px 8px; }
+  .tabla th { padding: 10px 6px; letter-spacing: .5px; }
+  .tabla td { padding: 10px 6px; font-size: 11px; }
+  .codigo { font-size: 10px; }
+  .badge { white-space: normal; }
+}
+
+@media (max-width: 360px) {
+  .tabla th, .tabla td { padding-left: 4px; padding-right: 4px; }
+  .tabla th { font-size: 8px; letter-spacing: 0; }
+  .tabla td { font-size: 10px; }
+  .codigo, .tabla .badge { font-size: 9px; }
+  .tabla .badge { padding: 3px 4px; }
+}
