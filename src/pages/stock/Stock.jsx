@@ -10,17 +10,35 @@ import HistorialStock from "./HistorialStock";
 const FILTROS = ["familia", "subtipo", "ubicacion"];
 const conId = (lista) => lista.map((x) => ({ valor: x.id, texto: x.nombre }));
 
-// Suma por artículo. Nunca entre artículos distintos: tienen distintas unidades.
-function totalizar(lineas) {
+// Suma por artículo (nunca entre artículos distintos: tienen distintas
+// unidades). Lo que está en tránsito va aparte, sin sumarse al total. Un
+// artículo sin líneas a la vista aparece igual si `mostrar` acepta su tránsito.
+function totalizar(lineas, transito, mostrar) {
   const totales = new Map();
+  const de = (x) => {
+    let t = totales.get(x.articulo_id);
+    if (!t) {
+      t = {
+        id: x.articulo_id, articulo: x.articulo, familia: x.familia, unidad: x.unidad,
+        cantidad: 0, transito: 0, ubicaciones: new Set(),
+      };
+      totales.set(x.articulo_id, t);
+    }
+    return t;
+  };
+  // En centésimos, para que las sumas con decimales den exactas.
+  const sumar = (a, b) => (Math.round(a * 100) + Math.round(b * 100)) / 100;
   for (const l of lineas) {
-    const t = totales.get(l.articulo_id)
-      ?? { id: l.articulo_id, articulo: l.articulo, familia: l.familia, unidad: l.unidad, cantidad: 0, ubicaciones: new Set() };
-    t.cantidad += l.cantidad;
+    const t = de(l);
+    t.cantidad = sumar(t.cantidad, l.cantidad);
     t.ubicaciones.add(l.ubicacion);
-    totales.set(l.articulo_id, t);
   }
-  return [...totales.values()];
+  for (const x of transito) {
+    if (!totales.has(x.articulo_id) && !mostrar(x)) continue;
+    const t = de(x);
+    t.transito = sumar(t.transito, x.cantidad);
+  }
+  return [...totales.values()].sort((a, b) => a.articulo.localeCompare(b.articulo, "es"));
 }
 
 function Cantidad({ fila }) {
@@ -73,7 +91,7 @@ function Detalle({ lineas, onOperar, onHistorial }) {
   );
 }
 
-function Totales({ lineas }) {
+function Totales({ totales, haciaUbicacion }) {
   return (
     <table className="tabla">
       <thead>
@@ -82,15 +100,21 @@ function Totales({ lineas }) {
           <th className="solo-grande">Familia</th>
           <th className="derecha">Ubicaciones</th>
           <th className="derecha">Total</th>
+          <th className="derecha">{haciaUbicacion ? "En camino acá" : "En tránsito"}</th>
         </tr>
       </thead>
       <tbody>
-        {totalizar(lineas).map((t) => (
+        {totales.map((t) => (
           <tr key={t.id}>
             <td>{t.articulo}</td>
             <td className="solo-grande">{t.familia}</td>
             <td className="derecha">{t.ubicaciones.size}</td>
             <Cantidad fila={t} />
+            <td className="derecha cantidad">
+              {t.transito > 0
+                ? <>{numero(t.transito)} <span className="tenue">{t.unidad}</span></>
+                : <span className="tenue">—</span>}
+            </td>
           </tr>
         ))}
       </tbody>
@@ -149,7 +173,15 @@ export default function Stock({ rol }) {
     && (!f.subtipo || l.subtipoId === f.subtipo)
     && (!f.ubicacion || l.ubicacion_id === f.ubicacion));
 
-  const cuantos = porTotal ? new Set(filtradas.map((l) => l.articulo_id)).size : filtradas.length;
+  // Con una ubicación elegida, cuenta como tránsito lo que va hacia ella.
+  const totales = totalizar(
+    filtradas,
+    datos.transito.filter((x) => !f.ubicacion || x.destino_id === f.ubicacion),
+    (x) => palabras.every((p) => x.busqueda.includes(p))
+      && (!f.familia || x.familiaId === f.familia)
+      && (!f.subtipo || x.subtipoId === f.subtipo),
+  );
+  const cuantos = porTotal ? totales.length : filtradas.length;
   const nombre = porTotal ? ["artículo", "artículos"] : ["línea", "líneas"];
   // Solo para mostrar los botones: el permiso lo controla la base.
   const puedeOperar = rol === "operador" || rol === "admin";
@@ -193,9 +225,9 @@ export default function Stock({ rol }) {
 
       <div className="tabla-marco">
         {porTotal
-          ? <Totales lineas={filtradas} />
+          ? <Totales totales={totales} haciaUbicacion={Boolean(f.ubicacion)} />
           : <Detalle lineas={filtradas} onOperar={puedeOperar ? setOperando : null} onHistorial={setHistorial} />}
-        {filtradas.length === 0 && <p className="sin-resultados">No hay stock con esos filtros.</p>}
+        {cuantos === 0 && <p className="sin-resultados">No hay stock con esos filtros.</p>}
       </div>
 
       {historial && <HistorialStock linea={historial} onCerrar={() => setHistorial(null)} />}

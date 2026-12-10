@@ -5,12 +5,10 @@ import { hoy, normalizar } from "../lib/formatos";
 // hasta completar el total, para que no falten filas sin avisar.
 const TANDA = 1000;
 
-export async function leerTodo(tabla, columnas) {
+export async function leerTodo(tabla, columnas, filtrar = (consulta) => consulta) {
   const filas = [];
   for (;;) {
-    const { data, error, count } = await supabase
-      .from(tabla)
-      .select(columnas, { count: "exact" })
+    const { data, error, count } = await filtrar(supabase.from(tabla).select(columnas, { count: "exact" }))
       .order("id")
       .range(filas.length, filas.length + TANDA - 1);
     if (error) throw error;
@@ -127,9 +125,10 @@ export async function leerEquipo(codigo) {
   };
 }
 
-// Líneas de stock con los nombres ya resueltos, más las listas para filtrar.
+// Líneas de stock con los nombres ya resueltos, lo que está en tránsito y las
+// listas para filtrar.
 export async function leerStock() {
-  const [stock, catalogo, familias, subtipos, ubicaciones, lugares, alias] = await Promise.all([
+  const [stock, catalogo, familias, subtipos, ubicaciones, lugares, alias, enCamino] = await Promise.all([
     leerTodo("inv_stock", "id, articulo_id, ubicacion_id, lugar_id, cantidad, minimo, notas, codigos_anteriores"),
     leerTodo("inv_catalogo", "id, nombre, familia_id, subtipo_id, unidad_medida"),
     leerTodo("inv_familias", "id, nombre"),
@@ -137,6 +136,10 @@ export async function leerStock() {
     leerTodo("inv_ubicaciones", "id, nombre"),
     leerTodo("inv_lugares", "id, nombre"),
     leerTodo("inv_alias", "id, articulo_id, alias"),
+    // Stock enviado en remitos pendientes: ya no está en el origen ni todavía
+    // en el destino.
+    leerTodo("inv_remito_items", "id, articulo_id, cantidad, inv_remitos!inner(estado, destino_id)",
+      (consulta) => consulta.not("articulo_id", "is", null).eq("inv_remitos.estado", "Emitido")),
   ]);
 
   const articulos = porId(catalogo);
@@ -174,8 +177,24 @@ export async function leerStock() {
       || a.ubicacion.localeCompare(b.ubicacion, "es")
       || a.lugar.localeCompare(b.lugar, "es"));
 
+  const transito = enCamino.map((i) => {
+    const art = articulos.get(i.articulo_id);
+    return {
+      articulo_id: i.articulo_id,
+      destino_id: i.inv_remitos.destino_id,
+      cantidad: Number(i.cantidad),
+      articulo: art?.nombre ?? "",
+      unidad: art?.unidad_medida ?? "",
+      familiaId: art?.familia_id ?? "",
+      familia: familia.get(art?.familia_id)?.nombre ?? "",
+      subtipoId: art?.subtipo_id ?? "",
+      busqueda: normalizar([art?.nombre, aliasDe.get(i.articulo_id)].join(" ")),
+    };
+  });
+
   return {
     lineas,
+    transito,
     familias: [...familias].sort(porNombre),
     subtipos: [...subtipos].sort(porNombre),
     ubicaciones: [...ubicaciones].sort(porNombre),
