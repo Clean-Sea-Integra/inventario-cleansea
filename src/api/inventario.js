@@ -217,13 +217,35 @@ async function numerosDeRemito(ids) {
   return new Map(data.map((r) => [r.id, r.numero]));
 }
 
+// Mantenimientos de un equipo, del más nuevo al más viejo (por la fecha en que
+// se hicieron), con quién los cargó.
+export async function leerMantenimientos(equipoId) {
+  const [mantenimientos, perfiles] = await Promise.all([
+    supabase
+      .from("inv_mantenimientos")
+      .select("id, fecha, tipo, descripcion, responsable, resultado, observaciones, created_at, creado_por")
+      .eq("equipo_id", equipoId)
+      .order("fecha", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase.rpc("inv_nombres_perfiles"),
+  ]);
+  if (mantenimientos.error) throw mantenimientos.error;
+  if (perfiles.error) throw perfiles.error;
+
+  const persona = porId(perfiles.data);
+  return mantenimientos.data.map((m) => ({
+    ...m,
+    quien: m.creado_por ? persona.get(m.creado_por)?.nombre ?? "Usuario sin perfil" : "Sin usuario",
+  }));
+}
+
 // Movimientos de un equipo, del más nuevo al más viejo, con quién los hizo
 // y los ids de artículo y lugar cambiados por sus nombres.
 export async function leerHistorial(equipoId) {
   const [movimientos, perfiles] = await Promise.all([
     supabase
       .from("inv_movimientos")
-      .select("id, tipo, estado_anterior, estado_nuevo, origen_id, destino_id, remito_id, cambios, motivo, observaciones, created_at, creado_por")
+      .select("id, tipo, estado_anterior, estado_nuevo, origen_id, destino_id, remito_id, cambios, motivo, observaciones, created_at, creado_por, inv_mantenimientos(fecha, tipo, resultado)")
       .eq("equipo_id", equipoId)
       .order("created_at", { ascending: false }),
     supabase.rpc("inv_nombres_perfiles"),

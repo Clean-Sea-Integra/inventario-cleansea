@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
-  cambiarEstado, darDeBaja, leerEquipo, leerHistorial, registrarPerdida, revivir,
+  cambiarEstado, darDeBaja, leerEquipo, leerHistorial, leerMantenimientos, registrarPerdida, revivir,
 } from "../../api/inventario";
 import { fecha, numero } from "../../lib/formatos";
 import BadgeEstado from "../../components/BadgeEstado";
@@ -37,7 +37,11 @@ const CAMPOS = {
   metros: "Metros",
   condicion: "Condición",
   notas: "Notas",
+  fecha_ult_mant: "Último mantenimiento",
+  fecha_prox_mant: "Próximo mantenimiento",
 };
+
+const TIPOS_MANT = { preventivo: "Preventivo", correctivo: "Correctivo" };
 
 const FECHA_HORA = new Intl.DateTimeFormat("es-AR", {
   day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
@@ -145,8 +149,9 @@ function Traslado({ tipo, traslado: { numero: remito, origen, destino } }) {
   return <p>{recorrido} · <Link to={`/remitos/${remito}`}>remito {remito}</Link></p>;
 }
 
-// Los metros se escriben como en la ficha (con coma).
-const valorDe = (campo, v) => (v == null ? "—" : campo === "metros" ? numero(v) : v);
+// Los metros y las fechas se escriben como en la ficha.
+const FORMATOS = { metros: numero, fecha_ult_mant: fecha, fecha_prox_mant: fecha };
+const valorDe = (campo, v) => (v == null ? "—" : FORMATOS[campo]?.(v) ?? v);
 
 function Movimiento({ m }) {
   const cambios = Object.entries(m.cambios ?? {});
@@ -159,7 +164,13 @@ function Movimiento({ m }) {
       {m.estado_anterior && m.estado_nuevo && <p>{m.estado_anterior} → {m.estado_nuevo}</p>}
       {m.tipo === "ALTA" && <p>Estado inicial: {m.estado_nuevo}</p>}
       {m.traslado && <Traslado tipo={m.tipo} traslado={m.traslado} />}
-      {m.tipo === "EDICION" && cambios.map(([nombre, { antes, despues }]) => (
+      {m.inv_mantenimientos && (
+        <p>
+          {TIPOS_MANT[m.inv_mantenimientos.tipo]} del {fecha(m.inv_mantenimientos.fecha)} · Resultado:{" "}
+          {m.inv_mantenimientos.resultado}
+        </p>
+      )}
+      {(m.tipo === "EDICION" || m.tipo === "MANTENIMIENTO") && cambios.map(([nombre, { antes, despues }]) => (
         <p key={nombre}>{CAMPOS[nombre] ?? nombre}: {valorDe(nombre, antes)} → {valorDe(nombre, despues)}</p>
       ))}
       {m.tipo === "REVIVIR" && m.cambios && (
@@ -171,6 +182,50 @@ function Movimiento({ m }) {
       {m.motivo && <p>Motivo: {m.motivo}</p>}
       {m.observaciones && <p className="tenue">{m.observaciones}</p>}
     </li>
+  );
+}
+
+// Mantenimientos registrados. Un artículo que no lleva mantenimiento puede
+// tener correctivos: si no tiene ninguno, no se muestra nada.
+function Mantenimientos({ equipoId, version, llevaMantenimiento }) {
+  const [lectura, setLectura] = useState(null);
+  const [intento, setIntento] = useState(0);
+
+  useEffect(() => {
+    let vigente = true;
+    leerMantenimientos(equipoId)
+      .then((lista) => vigente && setLectura({ lista }))
+      .catch(() => vigente && setLectura({ error: true }));
+    return () => { vigente = false; };
+  }, [equipoId, version, intento]);
+
+  if (!lectura) return <p className="tenue">Cargando…</p>;
+  if (lectura.error) {
+    return (
+      <>
+        <p>No se pudieron cargar los mantenimientos.</p>
+        <button className="btn" onClick={() => setIntento(intento + 1)}>Reintentar</button>
+      </>
+    );
+  }
+  if (lectura.lista.length === 0) {
+    return llevaMantenimiento ? <p className="tenue">Sin mantenimientos registrados.</p> : null;
+  }
+  return (
+    <ul className="historial mantenimientos">
+      {lectura.lista.map((m) => (
+        <li key={m.id}>
+          <div className="mov-cabecera">
+            <strong>{fecha(m.fecha)} · {TIPOS_MANT[m.tipo]}</strong>
+            <span>Cargó {m.quien}</span>
+          </div>
+          <p>Resultado: {m.resultado}</p>
+          <p>{m.descripcion}</p>
+          <p>Responsable: {m.responsable}</p>
+          {m.observaciones && <p className="tenue">{m.observaciones}</p>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -324,6 +379,7 @@ export default function Ficha({ rol }) {
         ) : (
           <p className="tenue">Este artículo no lleva mantenimiento.</p>
         )}
+        <Mantenimientos key={e.id} equipoId={e.id} version={version} llevaMantenimiento={e.llevaMantenimiento} />
       </Seccion>
 
       <Seccion titulo="Notas">

@@ -125,6 +125,8 @@
 .mov-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12px; margin-bottom: 2px; }
 .mov-cabecera span { font-family: var(--mono); font-size: 10px; color: var(--muted); }
 .historial p { overflow-wrap: anywhere; }
+.mantenimientos { margin-top: 14px; }
+.mantenimientos li:first-child { border-top: 1px solid var(--border); padding-top: 10px; }
 
 /* Formulario de equipo */
 .resumen-acciones { display: flex; align-items: center; gap: 12px; margin-left: auto; }
