@@ -10,7 +10,23 @@ import FormEquipo from "./FormEquipo";
 const POR_PAGINA = 50;
 const ESTADOS = ["Disponible", "En uso", "En reparación", "Fuera de servicio"];
 const CONDICIONES = ["Nuevo", "Usado"];
-const FILTROS = ["familia", "subtipo", "ubicacion", "estado", "condicion", "vencido"];
+const FILTROS = ["situacion", "familia", "subtipo", "ubicacion", "estado", "condicion", "vencido"];
+// Sin elegir nada se ven los activos.
+const SITUACIONES = [
+  { valor: "baja", texto: "Dados de baja" },
+  { valor: "perdida", texto: "Perdidos" },
+];
+
+// Fecha y motivo de un equipo inactivo, en hora local.
+const datosBaja = (e) => [
+  new Date(e.fecha_baja).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" }),
+  e.motivo_baja,
+].join(" · ");
+
+function Situacion({ equipo }) {
+  if (equipo.activo) return <BadgeEstado estado={equipo.estado} />;
+  return <span className="badge badge-rojo">{equipo.tipo_baja === "perdida" ? "Perdido" : "Dado de baja"}</span>;
+}
 
 const simples = (lista) => lista.map((x) => ({ valor: x, texto: x }));
 const conId = (lista) => lista.map((x) => ({ valor: x.id, texto: x.nombre }));
@@ -61,6 +77,7 @@ export default function Equipos({ rol }) {
     const palabras = normalizar(q).split(" ").filter(Boolean);
     return datos.equipos.filter((e) =>
       palabras.every((p) => e.busqueda.includes(p))
+      && (params.get("situacion") ? e.tipo_baja === params.get("situacion") : e.activo)
       && (!params.get("familia") || e.familiaId === params.get("familia"))
       && (!params.get("subtipo") || e.subtipoId === params.get("subtipo"))
       && (!params.get("ubicacion") || e.ubicacion_id === params.get("ubicacion"))
@@ -101,6 +118,8 @@ export default function Equipos({ rol }) {
           Filtros{activos > 0 ? ` (${activos})` : ""}
         </button>
         <div className={`filtros ${verFiltros ? "abiertos" : ""}`}>
+          <Filtro todos="Activos" valor={f.situacion} opciones={SITUACIONES}
+            onChange={(v) => cambiar({ situacion: v, vencido: "" })} />
           <Filtro todos="Todas las familias" valor={f.familia} opciones={conId(datos.familias)}
             onChange={(v) => cambiar({ familia: v, subtipo: "" })} />
           <Filtro todos="Todos los subtipos" valor={f.subtipo} disabled={!f.familia}
@@ -113,7 +132,7 @@ export default function Equipos({ rol }) {
           <Filtro todos="Nuevo y usado" valor={f.condicion} opciones={simples(CONDICIONES)}
             onChange={(v) => cambiar({ condicion: v })} />
           <label className="check">
-            <input type="checkbox" checked={Boolean(f.vencido)}
+            <input type="checkbox" checked={Boolean(f.vencido)} disabled={Boolean(f.situacion)}
               onChange={(e) => cambiar({ vencido: e.target.checked ? "1" : "" })} />
             Mantenimiento vencido
           </label>
@@ -145,7 +164,7 @@ export default function Equipos({ rol }) {
               <th className="solo-grande">Condición</th>
               <th className="solo-grande">Nº serie</th>
               <th className="solo-grande derecha">Metros</th>
-              <th className="solo-grande">Mantenimiento</th>
+              <th className="solo-grande">{f.situacion ? "Fecha y motivo" : "Mantenimiento"}</th>
             </tr>
           </thead>
           <tbody>
@@ -156,15 +175,20 @@ export default function Equipos({ rol }) {
                     {e.codigo}
                   </Link>
                 </td>
-                <td>{e.articulo}</td>
+                <td>
+                  {e.articulo}
+                  {!e.activo && <span className="solo-chico">{datosBaja(e)}</span>}
+                </td>
                 <td className="solo-grande">{e.familia}</td>
                 <td>{e.ubicacion}</td>
                 <td className="solo-grande">{e.lugar}</td>
-                <td><BadgeEstado estado={e.estado} /></td>
+                <td><Situacion equipo={e} /></td>
                 <td className="solo-grande">{e.condicion}</td>
                 <td className="solo-grande">{e.numero_serie}</td>
                 <td className="solo-grande derecha">{numero(e.metros)}</td>
-                <td className="solo-grande"><Mantenimiento equipo={e} /></td>
+                <td className={e.activo ? "solo-grande" : "solo-grande notas"}>
+                  {e.activo ? <Mantenimiento equipo={e} /> : datosBaja(e)}
+                </td>
               </tr>
             ))}
             {visibles.length === 0 && (

@@ -22,10 +22,10 @@ async function leerTodo(tabla, columnas) {
 const porId = (filas) => new Map(filas.map((f) => [f.id, f]));
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 
-// Equipos activos con los nombres ya resueltos, más las listas para filtrar.
+// Equipos (también los inactivos) con los nombres ya resueltos, más las listas para filtrar.
 export async function leerEquipos() {
   const [equipos, catalogo, familias, subtipos, ubicaciones, lugares, alias] = await Promise.all([
-    leerTodo("inv_equipos", "id, codigo, codigo_anterior, articulo_id, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, fecha_prox_mant, notas, activo"),
+    leerTodo("inv_equipos", "id, codigo, codigo_anterior, articulo_id, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, fecha_prox_mant, notas, activo, tipo_baja, fecha_baja, motivo_baja"),
     leerTodo("inv_catalogo", "id, nombre, familia_id, subtipo_id, lleva_mantenimiento"),
     leerTodo("inv_familias", "id, nombre"),
     leerTodo("inv_subtipos", "id, nombre, familia_id"),
@@ -47,7 +47,6 @@ export async function leerEquipos() {
 
   const fechaHoy = hoy();
   const lista = equipos
-    .filter((e) => e.activo)
     .map((e) => {
       const art = articulos.get(e.articulo_id);
       return {
@@ -61,7 +60,7 @@ export async function leerEquipos() {
         ubicacionCodigo: ubicacion.get(e.ubicacion_id)?.codigo ?? "",
         lugar: lugar.get(e.lugar_id)?.nombre ?? "",
         llevaMantenimiento: art?.lleva_mantenimiento ?? false,
-        vencido: Boolean(e.fecha_prox_mant) && e.fecha_prox_mant < fechaHoy,
+        vencido: e.activo && Boolean(e.fecha_prox_mant) && e.fecha_prox_mant < fechaHoy,
         busqueda: normalizar(
           [e.codigo, e.codigo_anterior, art?.nombre, aliasDe.get(e.articulo_id), e.numero_serie, e.notas].join(" "),
         ),
