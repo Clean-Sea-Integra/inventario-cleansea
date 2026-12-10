@@ -8,6 +8,7 @@ import Ficha from "./pages/equipos/Ficha";
 import Stock from "./pages/stock/Stock";
 import Remitos from "./pages/remitos/Remitos";
 import Remito from "./pages/remitos/Remito";
+import FormRemito from "./pages/remitos/FormRemito";
 
 const PORTAL_URL = "https://clean-sea-portal.vercel.app";
 
@@ -83,7 +84,11 @@ export default function App() {
           <Route path="/equipos" element={<Equipos rol={perfil.rol} />} />
           <Route path="/equipos/:codigo" element={<Ficha rol={perfil.rol} />} />
           <Route path="/stock" element={<Stock rol={perfil.rol} />} />
-          <Route path="/remitos" element={<Remitos />} />
+          <Route path="/remitos" element={<Remitos rol={perfil.rol} />} />
+          {/* Solo para no mostrar la pantalla: el permiso lo controla la base. */}
+          <Route path="/remitos/nuevo" element={["operador", "admin"].includes(perfil.rol)
+            ? <FormRemito />
+            : <Navigate to="/remitos" replace />} />
           <Route path="/remitos/:numero" element={<Remito />} />
           <Route path="*" element={<Navigate to="/equipos" replace />} />
         </Routes>

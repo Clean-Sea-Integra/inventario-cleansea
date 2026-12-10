@@ -144,3 +144,21 @@
 .enlace-fila { background: none; border: none; padding: 0; font: inherit; color: var(--teal); text-align: left; text-decoration: underline; cursor: pointer; }
 .dialogo .historial p { font-size: 12px; }
 .dialogo .historial + .dialogo-botones { margin-top: 12px; }
+
+/* Nuevo remito */
+.campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.campos label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); }
+.campos .filtro { display: block; width: 100%; margin-top: 4px; }
+.filtros-remito { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.filtros-remito .filtro { flex: 1 1 150px; min-width: 0; }
+.seleccion { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.lista-remito { max-height: 360px; overflow-y: auto; }
+.lista-remito th { position: sticky; top: 0; background: var(--surface); }
+.enviar { min-width: 0; width: 90px; cursor: text; }
+.emitir { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; font-size: 12px; font-weight: 600; }
+.emitir .btn { margin-top: 0; margin-left: auto; }
+.emitir .dialogo-error { margin: 0; }
+.resumen-stock { max-height: 160px; overflow-y: auto; margin: 0 0 12px 18px; font-size: 12px; }
+@media (max-width: 768px) {
+  .campos .filtro, .filtros-remito .filtro, .enviar { font-size: 16px; }
+}

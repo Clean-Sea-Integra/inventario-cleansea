@@ -16,7 +16,7 @@ const contenido = (r) => [
   r.lineas > 0 && `${r.lineas} de stock`,
 ].filter(Boolean).join(" · ");
 
-export default function Remitos() {
+export default function Remitos({ rol }) {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
@@ -104,9 +104,14 @@ export default function Remitos() {
           {numero(filtrados.length)} {filtrados.length === 1 ? "remito" : "remitos"}
           {pendientes > 0 && ` · ${numero(pendientes)} sin confirmar`}
         </span>
-        {(q || activos > 0) && (
-          <button className="enlace" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button>
-        )}
+        <div className="resumen-acciones">
+          {(q || activos > 0) && (
+            <button className="enlace" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button>
+          )}
+          {(rol === "operador" || rol === "admin") && (
+            <button className="page-btn activa" onClick={() => navegar("/remitos/nuevo")}>Nuevo remito</button>
+          )}
+        </div>
       </div>
 
       <div className="tabla-marco">

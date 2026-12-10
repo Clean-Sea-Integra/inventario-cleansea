@@ -25,11 +25,11 @@ const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 // Equipos (también los inactivos) con los nombres ya resueltos, más las listas para filtrar.
 export async function leerEquipos() {
   const [equipos, catalogo, familias, subtipos, ubicaciones, lugares, alias] = await Promise.all([
-    leerTodo("inv_equipos", "id, codigo, codigo_anterior, articulo_id, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, fecha_prox_mant, notas, activo, tipo_baja, fecha_baja, motivo_baja"),
+    leerTodo("inv_equipos", "id, codigo, codigo_anterior, articulo_id, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, fecha_prox_mant, notas, activo, tipo_baja, fecha_baja, motivo_baja, remito_en_transito_id"),
     leerTodo("inv_catalogo", "id, nombre, familia_id, subtipo_id, lleva_mantenimiento"),
     leerTodo("inv_familias", "id, nombre"),
     leerTodo("inv_subtipos", "id, nombre, familia_id"),
-    leerTodo("inv_ubicaciones", "id, codigo, nombre"),
+    leerTodo("inv_ubicaciones", "id, codigo, nombre, activo"),
     leerTodo("inv_lugares", "id, nombre"),
     leerTodo("inv_alias", "id, articulo_id, alias"),
   ]);

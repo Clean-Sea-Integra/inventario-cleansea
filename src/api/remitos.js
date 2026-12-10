@@ -110,3 +110,16 @@ export async function leerRemito(numero) {
       .sort((a, b) => a.articulo.localeCompare(b.articulo, "es") || a.lugar.localeCompare(b.lugar, "es")),
   };
 }
+
+// Devuelve el remito emitido (con su número).
+export async function emitirRemito({ origen, destino, items, transportista, observaciones }) {
+  const { data, error } = await supabase.rpc("inv_remito_emitir", {
+    p_origen_id: origen,
+    p_destino_id: destino,
+    p_items: items,
+    p_transportista: transportista,
+    p_observaciones: observaciones,
+  });
+  if (error) throw error;
+  return data;
+}
