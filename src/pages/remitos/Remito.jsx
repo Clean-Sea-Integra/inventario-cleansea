@@ -38,7 +38,7 @@ function Datos({ lista }) {
 }
 
 function Resultado({ equipo, estado }) {
-  if (estado === "Emitido") return <span className="tenue">En camino</span>;
+  if (estado === "Emitido") return <span className="tenue en-camino">En camino</span>;
   if (volvio(estado)) return <span className="tenue">Volvió al origen</span>;
   return equipo.recibido
     ? <span className="badge badge-verde">Recibido</span>
@@ -46,7 +46,7 @@ function Resultado({ equipo, estado }) {
 }
 
 function Recibida({ item, estado }) {
-  if (estado === "Emitido") return <span className="tenue">En camino</span>;
+  if (estado === "Emitido") return <span className="tenue en-camino">En camino</span>;
   if (volvio(estado)) return <span className="tenue">Volvió al origen</span>;
   const perdido = Math.round((item.enviada - item.recibida) * 100) / 100;
   return (
@@ -108,17 +108,28 @@ export default function Remito({ rol }) {
     <main className="ficha">
       <Link className="ficha-volver" to={volver}>← Volver a remitos</Link>
 
+      <div className="solo-impresion membrete">
+        <img src="/CS.png" alt="" />
+        <div>
+          <strong>Clean Sea</strong>
+          <span>Remito de traslado de equipamiento</span>
+        </div>
+      </div>
+
       <div className="ficha-cabecera">
         <div className="ficha-codigo">{r.numero}</div>
         <h1>{r.origen} → {r.destino}</h1>
         <div className="ficha-badges"><BadgeRemito remito={r} /></div>
-        {puedeRecibir && (
-          <div className="ficha-acciones">
-            <button className="page-btn activa" onClick={() => setAccion("confirmar")}>Confirmar recepción</button>
-            <button className="page-btn peligro" onClick={() => setAccion("rechazar")}>Rechazar</button>
-            {puedeAnular && <button className="page-btn peligro" onClick={() => setAccion("anular")}>Anular</button>}
-          </div>
-        )}
+        <div className="ficha-acciones">
+          <button className="page-btn" onClick={() => window.print()}>Imprimir</button>
+          {puedeRecibir && (
+            <>
+              <button className="page-btn activa" onClick={() => setAccion("confirmar")}>Confirmar recepción</button>
+              <button className="page-btn peligro" onClick={() => setAccion("rechazar")}>Rechazar</button>
+              {puedeAnular && <button className="page-btn peligro" onClick={() => setAccion("anular")}>Anular</button>}
+            </>
+          )}
+        </div>
       </div>
 
       <Seccion titulo="Emisión">
@@ -186,6 +197,17 @@ export default function Remito({ rol }) {
           </div>
         </Seccion>
       )}
+
+      <div className="solo-impresion firmas">
+        {["Entregó", "Recibió"].map((quien) => (
+          <div key={quien}>
+            <strong>{quien}</strong>
+            <p>Firma</p>
+            <p>Aclaración</p>
+            <p>Fecha</p>
+          </div>
+        ))}
+      </div>
 
       {accion === "confirmar" && <Confirmar remito={r} onCerrar={() => setAccion(null)} onHecho={terminar} />}
       {(accion === "rechazar" || accion === "anular") && (

@@ -177,3 +177,24 @@
 .recepcion li label:has(input[type="checkbox"]) { display: flex; align-items: flex-start; font-size: 12px; cursor: pointer; }
 .recepcion label.falta span { text-decoration: line-through; color: #991B1B; }
 .recepcion > input[type="text"] { margin: 0 0 6px; }
+
+/* Impresión del remito */
+.solo-impresion { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff; }
+  .header, .hero, .ficha-volver, .ficha-acciones, .dialogo { display: none; }
+  .en-camino { visibility: hidden; }
+  .ficha { max-width: none; padding: 0; }
+  .ficha-cabecera, .ficha-seccion { border-radius: 0; padding: 10px 0; margin: 0; border-width: 0 0 1px; }
+  .tabla-marco { overflow: visible; border: none; }
+  .tabla tr { break-inside: avoid; }
+  .codigo a { color: var(--text); }
+  .membrete { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--navy); }
+  .membrete img { width: 40px; height: 40px; border-radius: 50%; }
+  .membrete strong, .membrete span { display: block; }
+  .membrete span { font-size: 11px; color: var(--muted); }
+  .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 24px; break-inside: avoid; }
+  .firmas strong { font-size: 12px; }
+  .firmas p { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--text); font-size: 10px; color: var(--muted); }
+}
