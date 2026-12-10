@@ -321,12 +321,34 @@ export const ingresarStock = (articuloId, ubicacionId, cantidad, lugarId, observ
 export const configurarStock = (id, cambios) =>
   operar("inv_stock_configurar", { p_stock_id: id, p_cambios: cambios });
 
+// Si en un remito se perdió algo de este artículo en el camino, cuánto se envió
+// y cuánto llegó. Mapa remito_id → { numero, enviada, recibida }.
+async function faltantesDe(remitoIds, articuloId) {
+  if (remitoIds.length === 0) return new Map();
+  const { data, error } = await supabase
+    .from("inv_remitos")
+    .select("id, numero, inv_remito_items(articulo_id, cantidad, cantidad_recibida)")
+    .in("id", remitoIds);
+  if (error) throw error;
+
+  const faltantes = new Map();
+  for (const r of data) {
+    const items = r.inv_remito_items.filter((i) => i.articulo_id === articuloId);
+    // En centésimos, para que las sumas con decimales den exactas.
+    const sumar = (campo) => items.reduce((total, i) => total + Math.round(i[campo] * 100), 0) / 100;
+    const enviada = sumar("cantidad");
+    const recibida = sumar("cantidad_recibida");
+    if (recibida < enviada) faltantes.set(r.id, { numero: r.numero, enviada, recibida });
+  }
+  return faltantes;
+}
+
 // Movimientos de una línea de stock (artículo + ubicación + lugar), del más
 // nuevo al más viejo. El lugar va dentro de `cambios`.
 export async function leerHistorialStock({ articulo_id, ubicacion_id, lugar_id }) {
   let consulta = supabase
     .from("inv_movimientos")
-    .select("id, tipo, cambios, motivo, observaciones, created_at, creado_por")
+    .select("id, tipo, origen_id, destino_id, remito_id, cambios, motivo, observaciones, created_at, creado_por")
     .eq("articulo_id", articulo_id)
     .or(`origen_id.eq.${ubicacion_id},destino_id.eq.${ubicacion_id}`);
   consulta = lugar_id
@@ -339,8 +361,49 @@ export async function leerHistorialStock({ articulo_id, ubicacion_id, lugar_id }
   if (movimientos.error) throw movimientos.error;
   if (perfiles.error) throw perfiles.error;
 
+  // Los traslados tienen origen y destino: la salida es de la línea del origen
+  // y la entrada, de la del destino. La pérdida en el camino no cambió ninguna
+  // línea (no tiene cantidad antes y después): se ve en la entrada.
+  const propios = movimientos.data.filter((m) => {
+    if (m.tipo === "TRASLADO_SALIDA") return m.origen_id === ubicacion_id;
+    if (m.tipo === "TRASLADO_ENTRADA") return m.destino_id === ubicacion_id;
+    return m.cambios?.cantidad?.antes !== undefined;
+  });
+
+  // Una llegada es una entrada con origen (la vuelta por rechazo o anulación no lo tiene).
+  const esLlegada = (m) => m.tipo === "TRASLADO_ENTRADA" && Boolean(m.origen_id);
+  const faltantes = await faltantesDe(
+    [...new Set(propios.filter(esLlegada).map((m) => m.remito_id))],
+    articulo_id,
+  );
+
+  // Con faltantes, las entradas de un mismo remito (el artículo pudo salir de
+  // varias líneas) se juntan en una, para que "X de Y" corresponda a lo mostrado.
+  const juntadas = new Map();
+  const lista = [];
+  for (const m of propios) {
+    const faltante = esLlegada(m) ? faltantes.get(m.remito_id) : undefined;
+    if (!faltante) {
+      lista.push(m);
+      continue;
+    }
+    const previa = juntadas.get(m.remito_id);
+    if (!previa) {
+      const entrada = { ...m, faltante };
+      juntadas.set(m.remito_id, entrada);
+      lista.push(entrada);
+      continue;
+    }
+    const a = previa.cambios.cantidad;
+    const b = m.cambios.cantidad;
+    previa.cambios = {
+      ...previa.cambios,
+      cantidad: { antes: Math.min(a.antes, b.antes), despues: Math.max(a.despues, b.despues) },
+    };
+  }
+
   const persona = porId(perfiles.data);
-  return movimientos.data.map((m) => ({
+  return lista.map((m) => ({
     ...m,
     quien: m.creado_por ? persona.get(m.creado_por)?.nombre ?? "Usuario sin perfil" : "Sin usuario",
   }));

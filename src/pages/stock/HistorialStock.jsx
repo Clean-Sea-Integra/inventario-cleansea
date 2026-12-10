@@ -16,6 +16,17 @@ const FECHA_HORA = new Intl.DateTimeFormat("es-AR", {
   day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
 });
 
+// Llegada incompleta de un remito.
+function Faltante({ numero: remito, enviada, recibida, unidad }) {
+  const perdido = Math.round((enviada - recibida) * 100) / 100;
+  return (
+    <p>
+      Llegaron {numero(recibida)} de {numero(enviada)} {unidad} ({numero(perdido)} {perdido === 1 ? "perdida" : "perdidas"} en
+      el camino, remito {remito})
+    </p>
+  );
+}
+
 function Movimiento({ m, unidad }) {
   const { antes, despues } = m.cambios.cantidad;
   const diferencia = Math.round((despues - antes) * 100) / 100;
@@ -29,6 +40,7 @@ function Movimiento({ m, unidad }) {
         <strong>{diferencia > 0 ? "+" : "−"}{numero(Math.abs(diferencia))} {unidad}</strong>
         <span className="tenue"> · de {numero(antes)} a {numero(despues)}</span>
       </p>
+      {m.faltante && <Faltante {...m.faltante} unidad={unidad} />}
       {m.motivo && <p>Motivo: {m.motivo}</p>}
       {m.observaciones && <p className="tenue">{m.observaciones}</p>}
     </li>
