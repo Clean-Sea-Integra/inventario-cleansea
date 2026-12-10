@@ -4,6 +4,7 @@ import { leerStock } from "../../api/inventario";
 import { normalizar, numero } from "../../lib/formatos";
 import Filtro from "../../components/Filtro";
 import AccionStock from "./AccionStock";
+import FormIngreso from "./FormIngreso";
 
 const FILTROS = ["familia", "subtipo", "ubicacion"];
 const conId = (lista) => lista.map((x) => ({ valor: x.id, texto: x.nombre }));
@@ -100,6 +101,7 @@ export default function Stock({ rol }) {
   const [params, setParams] = useSearchParams();
   // Línea que se está operando.
   const [operando, setOperando] = useState(null);
+  const [ingresando, setIngresando] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -177,6 +179,9 @@ export default function Stock({ rol }) {
             onClick={() => cambiar({ vista: "" })}>Detalle</button>
           <button className={`page-btn ${porTotal ? "activa" : ""}`} aria-pressed={porTotal}
             onClick={() => cambiar({ vista: "total" })}>Total por artículo</button>
+          {puedeOperar && !porTotal && (
+            <button className="page-btn activa" onClick={() => setIngresando(true)}>Nuevo ingreso</button>
+          )}
         </div>
       </div>
 
@@ -186,6 +191,14 @@ export default function Stock({ rol }) {
           : <Detalle lineas={filtradas} onOperar={puedeOperar ? setOperando : null} />}
         {filtradas.length === 0 && <p className="sin-resultados">No hay stock con esos filtros.</p>}
       </div>
+
+      {ingresando && (
+        <FormIngreso
+          lineas={datos.lineas}
+          onCerrar={() => setIngresando(false)}
+          onHecho={() => { setIngresando(false); setIntento((n) => n + 1); }}
+        />
+      )}
 
       {operando && (
         <AccionStock

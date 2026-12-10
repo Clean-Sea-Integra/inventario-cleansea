@@ -241,10 +241,11 @@ export const registrarPerdida = (id, motivo, observaciones) =>
 export const revivir = (id, observaciones) =>
   operar("inv_equipo_revivir", { p_equipo_id: id, p_observaciones: observaciones });
 
-// Lo que ofrece el formulario de equipo: artículos por unidad y lugares.
-export async function leerOpciones() {
+// Lo que ofrecen los formularios de alta e ingreso: artículos (por unidad o
+// por cantidad), ubicaciones y lugares.
+export async function leerOpciones(control = "unidad") {
   const [catalogo, familias, ubicaciones, lugares, alias] = await Promise.all([
-    leerTodo("inv_catalogo", "id, nombre, familia_id, control, activo, fabricante"),
+    leerTodo("inv_catalogo", "id, nombre, familia_id, control, activo, fabricante, unidad_medida"),
     leerTodo("inv_familias", "id, nombre, activo"),
     leerTodo("inv_ubicaciones", "id, nombre, activo"),
     leerTodo("inv_lugares", "id, nombre, ubicacion_id, activo"),
@@ -259,7 +260,7 @@ export async function leerOpciones() {
 
   return {
     articulos: catalogo
-      .filter((a) => a.control === "unidad")
+      .filter((a) => a.control === control)
       .map((a) => ({
         ...a,
         activo: a.activo && (familia.get(a.familia_id)?.activo ?? false),
@@ -304,3 +305,13 @@ export const perderStock = (id, cantidad, motivo, observaciones) =>
 
 export const ajustarStock = (id, contada, motivo, observaciones) =>
   operar("inv_stock_ajuste", { p_stock_id: id, p_cantidad_contada: contada, p_motivo: motivo, p_observaciones: observaciones });
+
+// Suma a la línea de ese artículo, ubicación y lugar; si no existe, la crea.
+export const ingresarStock = (articuloId, ubicacionId, cantidad, lugarId, observaciones) =>
+  operar("inv_stock_ingreso", {
+    p_articulo_id: articuloId,
+    p_ubicacion_id: ubicacionId,
+    p_cantidad: cantidad,
+    p_lugar_id: lugarId,
+    p_observaciones: observaciones,
+  });

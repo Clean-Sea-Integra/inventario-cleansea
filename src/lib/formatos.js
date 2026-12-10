@@ -25,3 +25,16 @@ const NUMERO = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
 export function numero(n) {
   return n === null || n === undefined ? "" : NUMERO.format(n);
 }
+
+// Cantidad de stock escrita → número, o null si no se entiende. Acepta coma o
+// punto decimal; no acepta punto de miles ("1.000" se rechaza en vez de leerse
+// como 1). En unidades ('u') solo enteros.
+export function leerCantidad(texto, unidad) {
+  const formato = unidad === "u" ? /^\d+$/ : /^\d+([.,]\d{1,2})?$/;
+  const limpio = texto.trim();
+  return formato.test(limpio) ? Number(limpio.replace(",", ".")) : null;
+}
+
+export const avisoCantidad = (unidad) => (unidad === "u"
+  ? "Escribí un número entero, sin puntos."
+  : "Escribí un número con hasta 2 decimales, sin punto de miles.");

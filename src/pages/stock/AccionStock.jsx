@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ajustarStock, consumirStock, perderStock } from "../../api/inventario";
-import { numero } from "../../lib/formatos";
+import { ajustarStock, consumirStock, ingresarStock, perderStock } from "../../api/inventario";
+import { avisoCantidad, leerCantidad, numero } from "../../lib/formatos";
 import Dialogo from "../../components/Dialogo";
 
 const ACCIONES = {
@@ -8,7 +8,7 @@ const ACCIONES = {
     titulo: "Consumo",
     campo: "Cantidad usada",
     boton: "Registrar consumo",
-    ejecutar: (id, n, v) => consumirStock(id, n, v.motivo, v.observaciones),
+    ejecutar: (l, n, v) => consumirStock(l.id, n, v.motivo, v.observaciones),
   },
   perdida: {
     titulo: "Pérdida",
@@ -16,43 +16,39 @@ const ACCIONES = {
     boton: "Registrar pérdida",
     peligro: true,
     pideMotivo: true,
-    ejecutar: (id, n, v) => perderStock(id, n, v.motivo, v.observaciones),
+    ejecutar: (l, n, v) => perderStock(l.id, n, v.motivo, v.observaciones),
   },
   ajuste: {
     titulo: "Ajuste",
     campo: "Cantidad contada",
     boton: "Ajustar",
     pideMotivo: true,
-    ejecutar: (id, n, v) => ajustarStock(id, n, v.motivo, v.observaciones),
+    ejecutar: (l, n, v) => ajustarStock(l.id, n, v.motivo, v.observaciones),
+  },
+  ingreso: {
+    titulo: "Ingreso",
+    campo: "Cantidad que entra",
+    boton: "Registrar ingreso",
+    sinMotivo: true,
+    ejecutar: (l, n, v) => ingresarStock(l.articulo_id, l.ubicacion_id, n, l.lugar_id, v.observaciones),
   },
 };
 
-// Texto → número, o null si no se entiende. Acepta coma o punto decimal; no
-// acepta punto de miles ("1.000" se rechaza en vez de leerse como 1).
-function leerCantidad(texto, unidad) {
-  const formato = unidad === "u" ? /^\d+$/ : /^\d+([.,]\d{1,2})?$/;
-  const limpio = texto.trim();
-  return formato.test(limpio) ? Number(limpio.replace(",", ".")) : null;
-}
-
 // Qué le falta o sobra a la cantidad escrita, o null si está bien.
 function problema(tipo, cantidad, linea) {
-  if (cantidad === null) {
-    return linea.unidad === "u"
-      ? "Escribí un número entero, sin puntos."
-      : "Escribí un número con hasta 2 decimales, sin punto de miles.";
-  }
+  if (cantidad === null) return avisoCantidad(linea.unidad);
   if (tipo === "ajuste") {
     return cantidad === linea.cantidad ? "Es lo mismo que hay: no hay nada que ajustar." : null;
   }
   if (cantidad === 0) return "La cantidad tiene que ser mayor que cero.";
-  if (cantidad > linea.cantidad) return `No alcanza: hay ${numero(linea.cantidad)} ${linea.unidad}.`;
+  if (tipo !== "ingreso" && cantidad > linea.cantidad) return `No alcanza: hay ${numero(linea.cantidad)} ${linea.unidad}.`;
   return null;
 }
 
 // Cómo queda la línea si se confirma.
 function resultado(tipo, cantidad, linea) {
   const { unidad } = linea;
+  if (tipo === "ingreso") return `Quedan ${numero((linea.cantidad * 100 + cantidad * 100) / 100)} ${unidad}.`;
   if (tipo !== "ajuste") return `Quedan ${numero((linea.cantidad * 100 - cantidad * 100) / 100)} ${unidad}.`;
   const diferencia = (cantidad * 100 - linea.cantidad * 100) / 100;
   return `Hay ${numero(linea.cantidad)}, quedan ${numero(cantidad)} ${unidad}: ${diferencia > 0 ? "+" : "−"}${numero(Math.abs(diferencia))}.`;
@@ -69,7 +65,7 @@ export default function AccionStock({ linea, onCerrar, onHecho }) {
   // No se sabe si se guardó: repetir podría descontar dos veces.
   const [incierto, setIncierto] = useState(false);
 
-  const { campo: etiqueta, boton, peligro, pideMotivo, ejecutar } = ACCIONES[tipo];
+  const { campo: etiqueta, boton, peligro, pideMotivo, sinMotivo, ejecutar } = ACCIONES[tipo];
   const cantidad = leerCantidad(valores.cantidad, linea.unidad);
   const aviso = valores.cantidad.trim() ? problema(tipo, cantidad, linea) : null;
   const falta = !valores.cantidad.trim() || Boolean(aviso) || (pideMotivo && !valores.motivo.trim());
@@ -92,7 +88,7 @@ export default function AccionStock({ linea, onCerrar, onHecho }) {
     setGuardando(true);
     setError(null);
     try {
-      await ejecutar(linea.id, cantidad, valores);
+      await ejecutar(linea, cantidad, valores);
       onHecho();
     } catch (e) {
       // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.
@@ -127,10 +123,12 @@ export default function AccionStock({ linea, onCerrar, onHecho }) {
         </label>
         {aviso && <p className="dialogo-error">{aviso}</p>}
         {!aviso && cantidad !== null && <p className="dialogo-nota">{resultado(tipo, cantidad, linea)}</p>}
-        <label>
-          Motivo ({pideMotivo ? "obligatorio" : "opcional"})
-          <textarea {...campo("motivo")} rows="2" required={pideMotivo} />
-        </label>
+        {!sinMotivo && (
+          <label>
+            Motivo ({pideMotivo ? "obligatorio" : "opcional"})
+            <textarea {...campo("motivo")} rows="2" required={pideMotivo} />
+          </label>
+        )}
         <label>
           Observaciones (opcional)
           <textarea {...campo("observaciones")} rows="2" />
