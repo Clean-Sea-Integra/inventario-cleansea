@@ -5,6 +5,7 @@ import { fecha, normalizar, numero } from "../../lib/formatos";
 import BadgeEstado from "../../components/BadgeEstado";
 import Filtro from "../../components/Filtro";
 import Paginacion from "../../components/Paginacion";
+import FormEquipo from "./FormEquipo";
 
 const POR_PAGINA = 50;
 const ESTADOS = ["Disponible", "En uso", "En reparación", "Fuera de servicio"];
@@ -20,11 +21,12 @@ function Mantenimiento({ equipo }) {
   return <span className="tenue">{equipo.llevaMantenimiento ? "Sin dato" : "—"}</span>;
 }
 
-export default function Equipos() {
+export default function Equipos({ rol }) {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
   const [verFiltros, setVerFiltros] = useState(false);
+  const [creando, setCreando] = useState(false);
   // Búsqueda, filtros y página quedan en la dirección: se conservan al volver.
   const [params, setParams] = useSearchParams();
   const navegar = useNavigate();
@@ -120,9 +122,14 @@ export default function Equipos() {
 
       <div className="resumen">
         <span>{numero(filtrados.length)} {filtrados.length === 1 ? "equipo" : "equipos"}</span>
-        {(q || activos > 0) && (
-          <button className="enlace" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button>
-        )}
+        <div className="resumen-acciones">
+          {(q || activos > 0) && (
+            <button className="enlace" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button>
+          )}
+          {(rol === "operador" || rol === "admin") && (
+            <button className="page-btn activa" onClick={() => setCreando(true)}>Nuevo equipo</button>
+          )}
+        </div>
       </div>
 
       <div className="tabla-marco">
@@ -168,6 +175,14 @@ export default function Equipos() {
       </div>
 
       <Paginacion pagina={pagina} paginas={paginas} onCambiar={irAPagina} />
+
+      {creando && (
+        <FormEquipo
+          onCerrar={() => setCreando(false)}
+          onHecho={(nuevo) => abrir(nuevo.codigo)}
+          onFallo={() => { setCreando(false); setIntento((n) => n + 1); }}
+        />
+      )}
     </main>
   );
 }

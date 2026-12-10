@@ -112,6 +112,9 @@ export async function leerEquipo(codigo) {
     subtipo: subtipo?.nombre,
     // El fabricante del equipo manda; si no tiene, el del catálogo.
     fabricante: equipo.fabricante ?? articulo?.fabricante,
+    // Para editar: el propio del equipo y el del catálogo, por separado.
+    fabricantePropio: equipo.fabricante,
+    fabricanteCatalogo: articulo?.fabricante,
     modelo: articulo?.modelo,
     capacidad: articulo?.capacidad,
     llevaMantenimiento: articulo?.lleva_mantenimiento ?? false,
@@ -238,3 +241,57 @@ export const registrarPerdida = (id, motivo, observaciones) =>
 
 export const revivir = (id, observaciones) =>
   operar("inv_equipo_revivir", { p_equipo_id: id, p_observaciones: observaciones });
+
+// Lo que ofrece el formulario de equipo: artículos por unidad y lugares.
+export async function leerOpciones() {
+  const [catalogo, familias, ubicaciones, lugares, alias] = await Promise.all([
+    leerTodo("inv_catalogo", "id, nombre, familia_id, control, activo, fabricante"),
+    leerTodo("inv_familias", "id, nombre, activo"),
+    leerTodo("inv_ubicaciones", "id, nombre, activo"),
+    leerTodo("inv_lugares", "id, nombre, ubicacion_id, activo"),
+    leerTodo("inv_alias", "id, articulo_id, alias"),
+  ]);
+
+  const familia = porId(familias);
+  const aliasDe = new Map();
+  for (const a of alias) {
+    aliasDe.set(a.articulo_id, [...(aliasDe.get(a.articulo_id) ?? []), a.alias]);
+  }
+
+  return {
+    articulos: catalogo
+      .filter((a) => a.control === "unidad")
+      .map((a) => ({
+        ...a,
+        activo: a.activo && (familia.get(a.familia_id)?.activo ?? false),
+        alias: aliasDe.get(a.id) ?? [],
+        busqueda: normalizar([a.nombre, ...(aliasDe.get(a.id) ?? [])].join(" ")),
+      }))
+      .sort(porNombre),
+    familias: [...familias].sort(porNombre),
+    ubicaciones: [...ubicaciones].sort(porNombre),
+    lugares: [...lugares].sort(porNombre),
+  };
+}
+
+// Devuelve el equipo creado (con su código).
+export async function altaEquipo(d) {
+  const { data, error } = await supabase.rpc("inv_equipo_alta", {
+    p_articulo_id: d.articulo_id,
+    p_ubicacion_id: d.ubicacion_id,
+    p_condicion: d.condicion,
+    p_lugar_id: d.lugar_id,
+    p_estado: d.estado,
+    p_fabricante: d.fabricante,
+    p_numero_serie: d.numero_serie,
+    p_metros: d.metros,
+    p_notas: d.notas,
+    p_observaciones: d.observaciones,
+  });
+  if (error) throw error;
+  return data;
+}
+
+// `cambios` lleva solo los campos modificados.
+export const editarEquipo = (id, cambios, observaciones) =>
+  operar("inv_equipo_editar", { p_equipo_id: id, p_cambios: cambios, p_observaciones: observaciones });

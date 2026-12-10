@@ -6,6 +6,7 @@ import {
 import { fecha, numero } from "../../lib/formatos";
 import BadgeEstado from "../../components/BadgeEstado";
 import Dialogo from "../../components/Dialogo";
+import FormEquipo from "./FormEquipo";
 
 const ESTADOS = ["Disponible", "En uso", "En reparación", "Fuera de servicio"];
 
@@ -136,6 +137,9 @@ function Accion({ tipo, equipo, onCerrar, onHecho }) {
   );
 }
 
+// Los metros se escriben como en la ficha (con coma).
+const valorDe = (campo, v) => (v == null ? "—" : campo === "metros" ? numero(v) : v);
+
 function Movimiento({ m }) {
   const cambios = Object.entries(m.cambios ?? {});
   return (
@@ -147,7 +151,7 @@ function Movimiento({ m }) {
       {m.estado_anterior && m.estado_nuevo && <p>{m.estado_anterior} → {m.estado_nuevo}</p>}
       {m.tipo === "ALTA" && <p>Estado inicial: {m.estado_nuevo}</p>}
       {m.tipo === "EDICION" && cambios.map(([nombre, { antes, despues }]) => (
-        <p key={nombre}>{CAMPOS[nombre] ?? nombre}: {antes ?? "—"} → {despues ?? "—"}</p>
+        <p key={nombre}>{CAMPOS[nombre] ?? nombre}: {valorDe(nombre, antes)} → {valorDe(nombre, despues)}</p>
       ))}
       {m.tipo === "REVIVIR" && m.cambios && (
         <p>
@@ -207,6 +211,7 @@ export default function Ficha({ rol }) {
   // Sube después de cada acción: recarga sin vaciar la pantalla.
   const [version, setVersion] = useState(0);
   const [accion, setAccion] = useState(null);
+  const [editando, setEditando] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -257,6 +262,7 @@ export default function Ficha({ rol }) {
         </div>
         {acciones.length > 0 && (
           <div className="ficha-acciones">
+            {e.activo && <button className="page-btn" onClick={() => setEditando(true)}>Editar</button>}
             {acciones.map((a) => (
               <button key={a} className={`page-btn ${ACCIONES[a].peligro ? "peligro" : ""}`} onClick={() => setAccion(a)}>
                 {ACCIONES[a].titulo}
@@ -307,6 +313,15 @@ export default function Ficha({ rol }) {
       </Seccion>
 
       <Historial key={e.id} equipoId={e.id} version={version} />
+
+      {editando && (
+        <FormEquipo
+          equipo={e}
+          onCerrar={() => setEditando(false)}
+          onHecho={() => { setEditando(false); setVersion((v) => v + 1); }}
+          onFallo={() => { setEditando(false); setVersion((v) => v + 1); }}
+        />
+      )}
 
       {accion && (
         <Accion
