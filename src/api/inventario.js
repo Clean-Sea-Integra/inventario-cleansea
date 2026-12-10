@@ -320,3 +320,28 @@ export const ingresarStock = (articuloId, ubicacionId, cantidad, lugarId, observ
 // Solo admin. `cambios` lleva solo lo modificado: minimo y/o notas.
 export const configurarStock = (id, cambios) =>
   operar("inv_stock_configurar", { p_stock_id: id, p_cambios: cambios });
+
+// Movimientos de una línea de stock (artículo + ubicación + lugar), del más
+// nuevo al más viejo. El lugar va dentro de `cambios`.
+export async function leerHistorialStock({ articulo_id, ubicacion_id, lugar_id }) {
+  let consulta = supabase
+    .from("inv_movimientos")
+    .select("id, tipo, cambios, motivo, observaciones, created_at, creado_por")
+    .eq("articulo_id", articulo_id)
+    .or(`origen_id.eq.${ubicacion_id},destino_id.eq.${ubicacion_id}`);
+  consulta = lugar_id
+    ? consulta.eq("cambios->>lugar_id", lugar_id)
+    : consulta.is("cambios->>lugar_id", null);
+  const [movimientos, perfiles] = await Promise.all([
+    consulta.order("created_at", { ascending: false }),
+    supabase.rpc("inv_nombres_perfiles"),
+  ]);
+  if (movimientos.error) throw movimientos.error;
+  if (perfiles.error) throw perfiles.error;
+
+  const persona = porId(perfiles.data);
+  return movimientos.data.map((m) => ({
+    ...m,
+    quien: m.creado_por ? persona.get(m.creado_por)?.nombre ?? "Usuario sin perfil" : "Sin usuario",
+  }));
+}

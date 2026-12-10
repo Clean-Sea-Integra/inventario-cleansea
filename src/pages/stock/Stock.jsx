@@ -5,6 +5,7 @@ import { normalizar, numero } from "../../lib/formatos";
 import Filtro from "../../components/Filtro";
 import AccionStock from "./AccionStock";
 import FormIngreso from "./FormIngreso";
+import HistorialStock from "./HistorialStock";
 
 const FILTROS = ["familia", "subtipo", "ubicacion"];
 const conId = (lista) => lista.map((x) => ({ valor: x.id, texto: x.nombre }));
@@ -27,7 +28,7 @@ function Cantidad({ fila }) {
 }
 
 // Sin `onOperar` (consulta, receptor) la tabla es de solo lectura.
-function Detalle({ lineas, onOperar }) {
+function Detalle({ lineas, onOperar, onHistorial }) {
   return (
     <table className="tabla">
       <thead>
@@ -46,7 +47,7 @@ function Detalle({ lineas, onOperar }) {
         {lineas.map((l) => (
           <tr key={l.id}>
             <td>
-              {l.articulo}
+              <button className="enlace-fila" title="Ver historial" onClick={() => onHistorial(l)}>{l.articulo}</button>
               {/* En el celular el lugar, el mínimo y las notas van acá abajo. */}
               {(l.lugar || l.notas || l.minimo !== null) && (
                 <div className="solo-chico">
@@ -106,6 +107,7 @@ export default function Stock({ rol }) {
   // Línea que se está operando.
   const [operando, setOperando] = useState(null);
   const [ingresando, setIngresando] = useState(false);
+  const [historial, setHistorial] = useState(null);
 
   useEffect(() => {
     let vigente = true;
@@ -192,9 +194,11 @@ export default function Stock({ rol }) {
       <div className="tabla-marco">
         {porTotal
           ? <Totales lineas={filtradas} />
-          : <Detalle lineas={filtradas} onOperar={puedeOperar ? setOperando : null} />}
+          : <Detalle lineas={filtradas} onOperar={puedeOperar ? setOperando : null} onHistorial={setHistorial} />}
         {filtradas.length === 0 && <p className="sin-resultados">No hay stock con esos filtros.</p>}
       </div>
+
+      {historial && <HistorialStock linea={historial} onCerrar={() => setHistorial(null)} />}
 
       {ingresando && (
         <FormIngreso
