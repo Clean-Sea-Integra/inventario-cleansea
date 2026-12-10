@@ -130,7 +130,7 @@
 
 /* Formulario de equipo */
 .resumen-acciones { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.dialogo input[type="text"], .dialogo input[type="number"] { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font-family: var(--sans); font-size: 16px; color: var(--text); }
+.dialogo input[type="text"], .dialogo input[type="number"], .dialogo input[type="date"] { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font-family: var(--sans); font-size: 16px; color: var(--text); }
 .selector { border: none; min-width: 0; margin-bottom: 10px; }
 .selector legend { font-size: 11px; font-weight: 700; color: var(--muted); }
 .selector-elegido { font-size: 14px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }

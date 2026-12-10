@@ -7,6 +7,7 @@ import { fecha, numero } from "../../lib/formatos";
 import BadgeEstado from "../../components/BadgeEstado";
 import Dialogo from "../../components/Dialogo";
 import FormEquipo from "./FormEquipo";
+import FormMantenimiento from "../mantenimiento/FormMantenimiento";
 
 const ESTADOS = ["Disponible", "En uso", "En reparación", "Fuera de servicio"];
 
@@ -276,6 +277,7 @@ export default function Ficha({ rol }) {
   const [version, setVersion] = useState(0);
   const [accion, setAccion] = useState(null);
   const [editando, setEditando] = useState(false);
+  const [registrando, setRegistrando] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -329,6 +331,9 @@ export default function Ficha({ rol }) {
         {acciones.length > 0 && (
           <div className="ficha-acciones">
             {e.activo && <button className="page-btn" onClick={() => setEditando(true)}>Editar</button>}
+            {e.activo && (
+              <button className="page-btn" onClick={() => setRegistrando(true)}>Registrar mantenimiento</button>
+            )}
             {acciones.map((a) => (
               <button key={a} className={`page-btn ${ACCIONES[a].peligro ? "peligro" : ""}`} onClick={() => setAccion(a)}>
                 {ACCIONES[a].titulo}
@@ -394,6 +399,14 @@ export default function Ficha({ rol }) {
           onCerrar={() => setEditando(false)}
           onHecho={() => { setEditando(false); setVersion((v) => v + 1); }}
           onFallo={() => { setEditando(false); setVersion((v) => v + 1); }}
+        />
+      )}
+
+      {registrando && (
+        <FormMantenimiento
+          equipo={e}
+          onCerrar={() => setRegistrando(false)}
+          onHecho={() => { setRegistrando(false); setVersion((v) => v + 1); }}
         />
       )}
 

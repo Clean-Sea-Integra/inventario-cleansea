@@ -291,6 +291,16 @@ async function operar(funcion, argumentos) {
   if (error) throw error;
 }
 
+export const registrarMantenimiento = (id, v) =>
+  operar("inv_equipo_registrar_mantenimiento", {
+    p_equipo_id: id,
+    p_fecha: v.fecha,
+    p_tipo: v.tipo,
+    p_descripcion: v.descripcion,
+    p_responsable: v.responsable,
+    p_resultado: v.resultado,
+    p_observaciones: v.observaciones,
+  });
 export const cambiarEstado = (id, estado, observaciones) =>
   operar("inv_equipo_cambiar_estado", { p_equipo_id: id, p_estado: estado, p_observaciones: observaciones });
 
