@@ -142,6 +142,7 @@
 .selector-lista button[aria-pressed="true"] .tenue { color: rgba(255,255,255,.7); }
 .selector-vacio { padding: 8px 10px; font-size: 12px; color: var(--muted); }
 .dialogo-nota { font-size: 12px; margin-bottom: 10px; }
+.dialogo label.dialogo-casilla { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
 .dialogo-tipos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .enlace-fila { background: none; border: none; padding: 0; font: inherit; color: var(--teal); text-align: left; text-decoration: underline; cursor: pointer; }
 .dialogo .historial p { font-size: 12px; }

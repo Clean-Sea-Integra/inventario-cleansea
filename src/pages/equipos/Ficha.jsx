@@ -8,6 +8,7 @@ import BadgeEstado from "../../components/BadgeEstado";
 import Dialogo from "../../components/Dialogo";
 import FormEquipo from "./FormEquipo";
 import FormMantenimiento from "../mantenimiento/FormMantenimiento";
+import FormProximaFecha from "../mantenimiento/FormProximaFecha";
 
 const ESTADOS = ["Disponible", "En uso", "En reparación", "Fuera de servicio"];
 
@@ -278,6 +279,7 @@ export default function Ficha({ rol }) {
   const [accion, setAccion] = useState(null);
   const [editando, setEditando] = useState(false);
   const [registrando, setRegistrando] = useState(false);
+  const [fechando, setFechando] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -333,6 +335,9 @@ export default function Ficha({ rol }) {
             {e.activo && <button className="page-btn" onClick={() => setEditando(true)}>Editar</button>}
             {e.activo && (
               <button className="page-btn" onClick={() => setRegistrando(true)}>Registrar mantenimiento</button>
+            )}
+            {e.activo && e.llevaMantenimiento && (
+              <button className="page-btn" onClick={() => setFechando(true)}>Próxima fecha</button>
             )}
             {acciones.map((a) => (
               <button key={a} className={`page-btn ${ACCIONES[a].peligro ? "peligro" : ""}`} onClick={() => setAccion(a)}>
@@ -407,6 +412,14 @@ export default function Ficha({ rol }) {
           equipo={e}
           onCerrar={() => setRegistrando(false)}
           onHecho={() => { setRegistrando(false); setVersion((v) => v + 1); }}
+        />
+      )}
+
+      {fechando && (
+        <FormProximaFecha
+          equipo={e}
+          onCerrar={() => setFechando(false)}
+          onHecho={() => { setFechando(false); setVersion((v) => v + 1); }}
         />
       )}
 

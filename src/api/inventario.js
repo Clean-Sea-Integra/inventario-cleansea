@@ -301,6 +301,8 @@ export const registrarMantenimiento = (id, v) =>
     p_resultado: v.resultado,
     p_observaciones: v.observaciones,
   });
+export const fijarProximoMantenimiento = (id, fecha, observaciones) =>
+  operar("inv_equipo_fijar_prox_mant", { p_equipo_id: id, p_fecha: fecha, p_observaciones: observaciones });
 export const cambiarEstado = (id, estado, observaciones) =>
   operar("inv_equipo_cambiar_estado", { p_equipo_id: id, p_estado: estado, p_observaciones: observaciones });
 
