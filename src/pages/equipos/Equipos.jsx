@@ -24,6 +24,9 @@ const datosBaja = (e) => [
 ].join(" · ");
 
 function Situacion({ equipo }) {
+  if (equipo.remito_en_transito_id) {
+    return <><BadgeEstado estado={equipo.estado} /> <span className="badge badge-azul">En tránsito</span></>;
+  }
   if (equipo.activo) return <BadgeEstado estado={equipo.estado} />;
   return <span className="badge badge-rojo">{equipo.tipo_baja === "perdida" ? "Perdido" : "Dado de baja"}</span>;
 }

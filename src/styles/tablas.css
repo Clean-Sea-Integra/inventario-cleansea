@@ -162,3 +162,7 @@
 @media (max-width: 768px) {
   .campos .filtro, .filtros-remito .filtro, .enviar { font-size: 16px; }
 }
+
+/* Equipos en tránsito y enlaces a remitos */
+.en-transito { margin-bottom: 12px; }
+.en-transito a, .historial a { color: var(--teal); font-weight: 700; }

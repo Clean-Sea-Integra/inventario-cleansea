@@ -88,7 +88,7 @@ async function leerUna(tabla, columnas, campo, valor) {
 export async function leerEquipo(codigo) {
   const equipo = await leerUna(
     "inv_equipos",
-    "id, codigo, codigo_anterior, articulo_id, fabricante, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, notas, fecha_ult_mant, fecha_prox_mant, activo, fecha_baja, motivo_baja, tipo_baja",
+    "id, codigo, codigo_anterior, articulo_id, fabricante, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, notas, fecha_ult_mant, fecha_prox_mant, activo, fecha_baja, motivo_baja, tipo_baja, remito_en_transito_id",
     "codigo",
     codigo,
   );
@@ -99,10 +99,12 @@ export async function leerEquipo(codigo) {
     leerUna("inv_ubicaciones", "nombre", "id", equipo.ubicacion_id),
     leerUna("inv_lugares", "nombre", "id", equipo.lugar_id),
   ]);
-  const [familia, subtipo] = await Promise.all([
+  const [familia, subtipo, remito] = await Promise.all([
     leerUna("inv_familias", "nombre", "id", articulo?.familia_id),
     leerUna("inv_subtipos", "nombre", "id", articulo?.subtipo_id),
+    leerUna("inv_remitos", "numero, destino_id", "id", equipo.remito_en_transito_id),
   ]);
+  const destino = await leerUna("inv_ubicaciones", "nombre", "id", remito?.destino_id);
 
   return {
     ...equipo,
@@ -120,6 +122,7 @@ export async function leerEquipo(codigo) {
     frecuenciaDias: articulo?.frecuencia_mant_dias,
     ubicacion: ubicacion?.nombre,
     lugar: lugar?.nombre,
+    transito: remito && { numero: remito.numero, destino: destino?.nombre },
     vencido: Boolean(equipo.fecha_prox_mant) && equipo.fecha_prox_mant < hoy(),
   };
 }
@@ -187,13 +190,21 @@ async function nombresDe(tabla, ids) {
   return new Map(data.map((f) => [f.id, f.nombre]));
 }
 
+// Números de los remitos pedidos, como mapa id → número.
+async function numerosDeRemito(ids) {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.from("inv_remitos").select("id, numero").in("id", ids);
+  if (error) throw error;
+  return new Map(data.map((r) => [r.id, r.numero]));
+}
+
 // Movimientos de un equipo, del más nuevo al más viejo, con quién los hizo
 // y los ids de artículo y lugar cambiados por sus nombres.
 export async function leerHistorial(equipoId) {
   const [movimientos, perfiles] = await Promise.all([
     supabase
       .from("inv_movimientos")
-      .select("id, tipo, estado_anterior, estado_nuevo, cambios, motivo, observaciones, created_at, creado_por")
+      .select("id, tipo, estado_anterior, estado_nuevo, origen_id, destino_id, remito_id, cambios, motivo, observaciones, created_at, creado_por")
       .eq("equipo_id", equipoId)
       .order("created_at", { ascending: false }),
     supabase.rpc("inv_nombres_perfiles"),
@@ -204,9 +215,13 @@ export async function leerHistorial(equipoId) {
   const idsDe = (campo) => [...new Set(
     movimientos.data.flatMap((m) => [m.cambios?.[campo]?.antes, m.cambios?.[campo]?.despues]).filter(Boolean),
   )];
-  const [articulos, lugares] = await Promise.all([
+  const delRemito = movimientos.data.filter((m) => m.remito_id);
+  const unicos = (valores) => [...new Set(valores.filter(Boolean))];
+  const [articulos, lugares, ubicaciones, remitos] = await Promise.all([
     nombresDe("inv_catalogo", idsDe("articulo_id")),
     nombresDe("inv_lugares", idsDe("lugar_id")),
+    nombresDe("inv_ubicaciones", unicos(delRemito.flatMap((m) => [m.origen_id, m.destino_id]))),
+    numerosDeRemito(unicos(delRemito.map((m) => m.remito_id))),
   ]);
 
   const persona = porId(perfiles.data);
@@ -215,6 +230,11 @@ export async function leerHistorial(equipoId) {
   return movimientos.data.map((m) => ({
     ...m,
     quien: m.creado_por ? persona.get(m.creado_por)?.nombre ?? "Usuario sin perfil" : "Sin usuario",
+    traslado: m.remito_id && {
+      numero: remitos.get(m.remito_id),
+      origen: ubicaciones.get(m.origen_id),
+      destino: ubicaciones.get(m.destino_id),
+    },
     cambios: m.cambios && Object.fromEntries(
       Object.entries(m.cambios).map(([campo, { antes, despues }]) => {
         const nombre = (v) => nombres[campo]?.get(v) ?? v;

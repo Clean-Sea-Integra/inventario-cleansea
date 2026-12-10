@@ -137,6 +137,14 @@ function Accion({ tipo, equipo, onCerrar, onHecho }) {
   );
 }
 
+// De dónde a dónde fue. La vuelta por rechazo o anulación no tiene origen.
+function Traslado({ tipo, traslado: { numero: remito, origen, destino } }) {
+  let recorrido = `${origen} → ${destino}`;
+  if (!origen) recorrido = `Vuelve a ${destino}`;
+  else if (tipo === "PERDIDA") recorrido = `Se perdió en el camino: ${recorrido}`;
+  return <p>{recorrido} · <Link to={`/remitos/${remito}`}>remito {remito}</Link></p>;
+}
+
 // Los metros se escriben como en la ficha (con coma).
 const valorDe = (campo, v) => (v == null ? "—" : campo === "metros" ? numero(v) : v);
 
@@ -150,6 +158,7 @@ function Movimiento({ m }) {
       </div>
       {m.estado_anterior && m.estado_nuevo && <p>{m.estado_anterior} → {m.estado_nuevo}</p>}
       {m.tipo === "ALTA" && <p>Estado inicial: {m.estado_nuevo}</p>}
+      {m.traslado && <Traslado tipo={m.tipo} traslado={m.traslado} />}
       {m.tipo === "EDICION" && cambios.map(([nombre, { antes, despues }]) => (
         <p key={nombre}>{CAMPOS[nombre] ?? nombre}: {valorDe(nombre, antes)} → {valorDe(nombre, despues)}</p>
       ))}
@@ -242,9 +251,10 @@ export default function Ficha({ rol }) {
     );
   }
 
-  // Solo para mostrar los botones: el permiso lo controla la base.
+  // Solo para mostrar los botones: el permiso lo controla la base. En tránsito
+  // no se puede tocar el equipo.
   let acciones = [];
-  if (e.activo && (rol === "operador" || rol === "admin")) acciones = ["estado", "baja", "perdida"];
+  if (e.activo && !e.transito && (rol === "operador" || rol === "admin")) acciones = ["estado", "baja", "perdida"];
   if (!e.activo && rol === "admin") acciones = ["revivir"];
   const perdido = e.tipo_baja === "perdida";
 
@@ -257,6 +267,7 @@ export default function Ficha({ rol }) {
         <h1>{e.articulo}</h1>
         <div className="ficha-badges">
           <BadgeEstado estado={e.estado} />
+          {e.transito && <span className="badge badge-azul">En tránsito</span>}
           {e.vencido && <span className="badge badge-rojo">Mantenimiento vencido</span>}
           {!e.activo && <span className="badge badge-rojo">{perdido ? "Perdido" : "Dado de baja"}</span>}
         </div>
@@ -279,6 +290,13 @@ export default function Ficha({ rol }) {
       )}
 
       <Seccion titulo="Dónde está">
+        {e.transito && (
+          <p className="en-transito">
+            En tránsito a {e.transito.destino} con el{" "}
+            <Link to={`/remitos/${e.transito.numero}`}>remito {e.transito.numero}</Link>. No se puede modificar hasta que
+            se confirme, se rechace o se anule.
+          </p>
+        )}
         <Datos lista={[["Ubicación", e.ubicacion], ["Lugar", e.lugar]]} />
       </Seccion>
 
