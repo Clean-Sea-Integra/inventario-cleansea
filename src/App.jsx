@@ -89,7 +89,7 @@ export default function App() {
           <Route path="/remitos/nuevo" element={["operador", "admin"].includes(perfil.rol)
             ? <FormRemito />
             : <Navigate to="/remitos" replace />} />
-          <Route path="/remitos/:numero" element={<Remito />} />
+          <Route path="/remitos/:numero" element={<Remito rol={perfil.rol} />} />
           <Route path="*" element={<Navigate to="/equipos" replace />} />
         </Routes>
       </>

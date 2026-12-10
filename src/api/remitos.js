@@ -68,7 +68,7 @@ export async function leerRemito(numero) {
       .eq("remito_id", remito.id),
     leerTodo("inv_catalogo", "id, nombre, unidad_medida"),
     leerTodo("inv_ubicaciones", "id, nombre"),
-    leerTodo("inv_lugares", "id, nombre"),
+    leerTodo("inv_lugares", "id, nombre, ubicacion_id, activo"),
     supabase.rpc("inv_nombres_perfiles"),
   ]);
   if (items.error) throw items.error;
@@ -86,6 +86,8 @@ export async function leerRemito(numero) {
     origen: ubicacion.get(remito.origen_id)?.nombre ?? "",
     destino: ubicacion.get(remito.destino_id)?.nombre ?? "",
     lugarDestino: lugar.get(remito.lugar_destino_id)?.nombre ?? "",
+    // Para elegir al confirmar.
+    lugaresDestino: lugares.filter((l) => l.activo && l.ubicacion_id === remito.destino_id).sort(porNombre),
     emisor: quien(remito.creado_por),
     cerradoPor: remito.fecha_cierre ? quien(remito.cerrado_por) : "",
     equipos: items.data
@@ -123,3 +125,25 @@ export async function emitirRemito({ origen, destino, items, transportista, obse
   if (error) throw error;
   return data;
 }
+
+// Cierre de un remito: la base valida el permiso, mueve y registra.
+async function cerrar(funcion, argumentos) {
+  const { error } = await supabase.rpc(funcion, argumentos);
+  if (error) throw error;
+}
+
+// `recibidos` lleva solo lo que no llegó completo.
+export const confirmarRemito = (id, { recibidos, motivo, lugar, observaciones }) =>
+  cerrar("inv_remito_confirmar", {
+    p_remito_id: id,
+    p_recibidos: recibidos,
+    p_motivo: motivo,
+    p_lugar_destino_id: lugar,
+    p_observaciones: observaciones,
+  });
+
+export const rechazarRemito = (id, motivo, observaciones) =>
+  cerrar("inv_remito_rechazar", { p_remito_id: id, p_motivo: motivo, p_observaciones: observaciones });
+
+export const anularRemito = (id, motivo, observaciones) =>
+  cerrar("inv_remito_anular", { p_remito_id: id, p_motivo: motivo, p_observaciones: observaciones });

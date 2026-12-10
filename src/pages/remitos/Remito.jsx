@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { leerRemito } from "../../api/remitos";
 import { fechaHora, numero } from "../../lib/formatos";
 import BadgeRemito from "../../components/BadgeRemito";
+import { Confirmar, Devolver } from "./AccionRemito";
 
 const CIERRE = {
   "Recibido": "Recibido",
@@ -56,13 +57,16 @@ function Recibida({ item, estado }) {
   );
 }
 
-export default function Remito() {
+export default function Remito({ rol }) {
   const nroPedido = useParams().numero.toUpperCase();
   // Para volver a la lista con la misma búsqueda y filtros.
   const volver = `/remitos${useLocation().state?.volver ?? ""}`;
   // Resultado de la última lectura, y para qué número e intento fue.
   const [lectura, setLectura] = useState(null);
   const [intento, setIntento] = useState(0);
+  // Sube después de cada acción: recarga sin vaciar la pantalla.
+  const [version, setVersion] = useState(0);
+  const [accion, setAccion] = useState(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -74,7 +78,7 @@ export default function Remito() {
       .then((remito) => vigente && setLectura({ nroPedido, intento, remito }))
       .catch(() => vigente && setLectura({ nroPedido, intento, error: true }));
     return () => { vigente = false; };
-  }, [nroPedido, intento]);
+  }, [nroPedido, intento, version]);
 
   const lista = lectura?.nroPedido === nroPedido && lectura.intento === intento;
   const r = lista ? lectura.remito : null;
@@ -94,6 +98,11 @@ export default function Remito() {
   }
 
   const cierre = CIERRE[r.estado];
+  // Solo para mostrar los botones: el permiso lo controla la base.
+  const pendiente = r.estado === "Emitido";
+  const puedeRecibir = pendiente && ["receptor", "operador", "admin"].includes(rol);
+  const puedeAnular = pendiente && ["operador", "admin"].includes(rol);
+  const terminar = () => { setAccion(null); setVersion((v) => v + 1); };
 
   return (
     <main className="ficha">
@@ -103,6 +112,13 @@ export default function Remito() {
         <div className="ficha-codigo">{r.numero}</div>
         <h1>{r.origen} → {r.destino}</h1>
         <div className="ficha-badges"><BadgeRemito remito={r} /></div>
+        {puedeRecibir && (
+          <div className="ficha-acciones">
+            <button className="page-btn activa" onClick={() => setAccion("confirmar")}>Confirmar recepción</button>
+            <button className="page-btn peligro" onClick={() => setAccion("rechazar")}>Rechazar</button>
+            {puedeAnular && <button className="page-btn peligro" onClick={() => setAccion("anular")}>Anular</button>}
+          </div>
+        )}
       </div>
 
       <Seccion titulo="Emisión">
@@ -169,6 +185,11 @@ export default function Remito() {
             </table>
           </div>
         </Seccion>
+      )}
+
+      {accion === "confirmar" && <Confirmar remito={r} onCerrar={() => setAccion(null)} onHecho={terminar} />}
+      {(accion === "rechazar" || accion === "anular") && (
+        <Devolver tipo={accion} remito={r} onCerrar={() => setAccion(null)} onHecho={terminar} />
       )}
     </main>
   );
