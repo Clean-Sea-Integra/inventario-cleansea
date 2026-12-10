@@ -127,7 +127,7 @@ export async function leerEquipo(codigo) {
 // Líneas de stock con los nombres ya resueltos, más las listas para filtrar.
 export async function leerStock() {
   const [stock, catalogo, familias, subtipos, ubicaciones, lugares, alias] = await Promise.all([
-    leerTodo("inv_stock", "id, articulo_id, ubicacion_id, lugar_id, cantidad, notas, codigos_anteriores"),
+    leerTodo("inv_stock", "id, articulo_id, ubicacion_id, lugar_id, cantidad, minimo, notas, codigos_anteriores"),
     leerTodo("inv_catalogo", "id, nombre, familia_id, subtipo_id, unidad_medida"),
     leerTodo("inv_familias", "id, nombre"),
     leerTodo("inv_subtipos", "id, nombre, familia_id"),
@@ -153,6 +153,7 @@ export async function leerStock() {
       return {
         ...s,
         cantidad: Number(s.cantidad),
+        minimo: s.minimo === null ? null : Number(s.minimo),
         articulo: art?.nombre ?? "",
         unidad: art?.unidad_medida ?? "",
         familiaId: art?.familia_id ?? "",
@@ -315,3 +316,7 @@ export const ingresarStock = (articuloId, ubicacionId, cantidad, lugarId, observ
     p_lugar_id: lugarId,
     p_observaciones: observaciones,
   });
+
+// Solo admin. `cambios` lleva solo lo modificado: minimo y/o notas.
+export const configurarStock = (id, cambios) =>
+  operar("inv_stock_configurar", { p_stock_id: id, p_cambios: cambios });

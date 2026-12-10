@@ -37,6 +37,7 @@ function Detalle({ lineas, onOperar }) {
           <th>Ubicación</th>
           <th className="solo-grande">Lugar</th>
           <th className="derecha">Cantidad</th>
+          <th className="derecha solo-grande">Mínimo</th>
           <th className="solo-grande">Notas</th>
           {onOperar && <th />}
         </tr>
@@ -46,15 +47,18 @@ function Detalle({ lineas, onOperar }) {
           <tr key={l.id}>
             <td>
               {l.articulo}
-              {/* En el celular el lugar y las notas van acá abajo. */}
-              {(l.lugar || l.notas) && (
-                <div className="solo-chico">{[l.lugar, l.notas].filter(Boolean).join(" · ")}</div>
+              {/* En el celular el lugar, el mínimo y las notas van acá abajo. */}
+              {(l.lugar || l.notas || l.minimo !== null) && (
+                <div className="solo-chico">
+                  {[l.lugar, l.minimo !== null && `Mínimo: ${numero(l.minimo)}`, l.notas].filter(Boolean).join(" · ")}
+                </div>
               )}
             </td>
             <td className="solo-grande">{l.familia}</td>
             <td>{l.ubicacion}</td>
             <td className="solo-grande">{l.lugar}</td>
             <Cantidad fila={l} />
+            <td className="derecha solo-grande">{numero(l.minimo)}</td>
             <td className="solo-grande notas">{l.notas}</td>
             {onOperar && (
               <td className="derecha">
@@ -203,6 +207,7 @@ export default function Stock({ rol }) {
       {operando && (
         <AccionStock
           linea={operando}
+          esAdmin={rol === "admin"}
           onCerrar={() => setOperando(null)}
           onHecho={() => { setOperando(null); setIntento((n) => n + 1); }}
         />
