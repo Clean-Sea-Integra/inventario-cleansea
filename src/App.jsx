@@ -6,6 +6,8 @@ import Login from "./pages/login/Login";
 import Equipos from "./pages/equipos/Equipos";
 import Ficha from "./pages/equipos/Ficha";
 import Stock from "./pages/stock/Stock";
+import Remitos from "./pages/remitos/Remitos";
+import Remito from "./pages/remitos/Remito";
 
 const PORTAL_URL = "https://clean-sea-portal.vercel.app";
 
@@ -74,12 +76,15 @@ export default function App() {
           <nav className="tabs">
             <NavLink to="/equipos" className="tab-btn">Equipos</NavLink>
             <NavLink to="/stock" className="tab-btn">Stock</NavLink>
+            <NavLink to="/remitos" className="tab-btn">Remitos</NavLink>
           </nav>
         </div>
         <Routes>
           <Route path="/equipos" element={<Equipos rol={perfil.rol} />} />
           <Route path="/equipos/:codigo" element={<Ficha rol={perfil.rol} />} />
           <Route path="/stock" element={<Stock rol={perfil.rol} />} />
+          <Route path="/remitos" element={<Remitos />} />
+          <Route path="/remitos/:numero" element={<Remito />} />
           <Route path="*" element={<Navigate to="/equipos" replace />} />
         </Routes>
       </>

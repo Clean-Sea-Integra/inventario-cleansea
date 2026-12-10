@@ -13,6 +13,15 @@ export function fecha(iso) {
   return iso ? iso.split("-").reverse().join("/") : "";
 }
 
+const FECHA_HORA = new Intl.DateTimeFormat("es-AR", {
+  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
+});
+
+// Fecha y hora de la base (con zona) en hora local.
+export function fechaHora(iso) {
+  return iso ? FECHA_HORA.format(new Date(iso)) : "";
+}
+
 // Fecha de hoy en hora local, como "AAAA-MM-DD".
 export function hoy() {
   const d = new Date();

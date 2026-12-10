@@ -1,0 +1,112 @@
+import { supabase } from "../lib/supabase";
+import { leerTodo } from "./inventario";
+
+// Un remito pendiente está atrasado si lleva más de estos días sin cerrarse.
+const DIAS_ATRASO = 7;
+const DIA = 24 * 60 * 60 * 1000;
+
+const COLUMNAS = "id, numero, origen_id, destino_id, transportista, estado, created_at";
+
+const porId = (filas) => new Map(filas.map((f) => [f.id, f]));
+const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
+
+function antiguedad({ estado, created_at }) {
+  const pasado = Date.now() - new Date(created_at).getTime();
+  return { dias: Math.floor(pasado / DIA), atrasado: estado === "Emitido" && pasado > DIAS_ATRASO * DIA };
+}
+
+// Primero los pendientes, del más viejo al más nuevo; después el resto, del
+// más nuevo al más viejo.
+function pendientesPrimero(a, b) {
+  const pa = a.estado === "Emitido";
+  const pb = b.estado === "Emitido";
+  if (pa !== pb) return pa ? -1 : 1;
+  const orden = a.created_at.localeCompare(b.created_at) || a.numero.localeCompare(b.numero, "es", { numeric: true });
+  return pa ? orden : -orden;
+}
+
+// Todos los remitos con los nombres de las ubicaciones y cuánto lleva cada uno.
+export async function leerRemitos() {
+  const [remitos, ubicaciones] = await Promise.all([
+    leerTodo("inv_remitos", `${COLUMNAS}, inv_remito_items(equipo_id)`),
+    leerTodo("inv_ubicaciones", "id, nombre"),
+  ]);
+  const ubicacion = porId(ubicaciones);
+
+  return {
+    remitos: remitos
+      .map(({ inv_remito_items: items, ...r }) => {
+        const equipos = items.filter((i) => i.equipo_id).length;
+        return {
+          ...r,
+          ...antiguedad(r),
+          origen: ubicacion.get(r.origen_id)?.nombre ?? "",
+          destino: ubicacion.get(r.destino_id)?.nombre ?? "",
+          equipos,
+          lineas: items.length - equipos,
+        };
+      })
+      .sort(pendientesPrimero),
+    ubicaciones: [...ubicaciones].sort(porNombre),
+  };
+}
+
+// Un remito por su número, con sus ítems, o null si no existe.
+export async function leerRemito(numero) {
+  const { data: remito, error } = await supabase
+    .from("inv_remitos")
+    .select(`${COLUMNAS}, observaciones, creado_por, cerrado_por, fecha_cierre, motivo, lugar_destino_id, observaciones_cierre`)
+    .eq("numero", numero)
+    .maybeSingle();
+  if (error) throw error;
+  if (!remito) return null;
+
+  const [items, catalogo, ubicaciones, lugares, perfiles] = await Promise.all([
+    supabase
+      .from("inv_remito_items")
+      .select("id, equipo_id, articulo_id, cantidad, recibido, cantidad_recibida, inv_equipos(codigo, articulo_id), inv_stock(lugar_id)")
+      .eq("remito_id", remito.id),
+    leerTodo("inv_catalogo", "id, nombre, unidad_medida"),
+    leerTodo("inv_ubicaciones", "id, nombre"),
+    leerTodo("inv_lugares", "id, nombre"),
+    supabase.rpc("inv_nombres_perfiles"),
+  ]);
+  if (items.error) throw items.error;
+  if (perfiles.error) throw perfiles.error;
+
+  const articulo = porId(catalogo);
+  const ubicacion = porId(ubicaciones);
+  const lugar = porId(lugares);
+  const persona = porId(perfiles.data);
+  const quien = (id) => (id ? persona.get(id)?.nombre ?? "Usuario sin perfil" : "Sin usuario");
+
+  return {
+    ...remito,
+    ...antiguedad(remito),
+    origen: ubicacion.get(remito.origen_id)?.nombre ?? "",
+    destino: ubicacion.get(remito.destino_id)?.nombre ?? "",
+    lugarDestino: lugar.get(remito.lugar_destino_id)?.nombre ?? "",
+    emisor: quien(remito.creado_por),
+    cerradoPor: remito.fecha_cierre ? quien(remito.cerrado_por) : "",
+    equipos: items.data
+      .filter((i) => i.equipo_id)
+      .map((i) => ({
+        id: i.id,
+        codigo: i.inv_equipos.codigo,
+        articulo: articulo.get(i.inv_equipos.articulo_id)?.nombre ?? "",
+        recibido: i.recibido,
+      }))
+      .sort((a, b) => a.codigo.localeCompare(b.codigo)),
+    stock: items.data
+      .filter((i) => !i.equipo_id)
+      .map((i) => ({
+        id: i.id,
+        articulo: articulo.get(i.articulo_id)?.nombre ?? "",
+        unidad: articulo.get(i.articulo_id)?.unidad_medida ?? "",
+        lugar: lugar.get(i.inv_stock?.lugar_id)?.nombre ?? "",
+        enviada: Number(i.cantidad),
+        recibida: i.cantidad_recibida === null ? null : Number(i.cantidad_recibida),
+      }))
+      .sort((a, b) => a.articulo.localeCompare(b.articulo, "es") || a.lugar.localeCompare(b.lugar, "es")),
+  };
+}

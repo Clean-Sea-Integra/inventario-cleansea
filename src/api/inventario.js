@@ -5,7 +5,7 @@ import { hoy, normalizar } from "../lib/formatos";
 // hasta completar el total, para que no falten filas sin avisar.
 const TANDA = 1000;
 
-async function leerTodo(tabla, columnas) {
+export async function leerTodo(tabla, columnas) {
   const filas = [];
   for (;;) {
     const { data, error, count } = await supabase
