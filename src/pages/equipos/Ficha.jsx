@@ -1,8 +1,46 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { leerEquipo } from "../../api/inventario";
+import {
+  cambiarEstado, darDeBaja, leerEquipo, leerHistorial, registrarPerdida, revivir,
+} from "../../api/inventario";
 import { fecha, numero } from "../../lib/formatos";
 import BadgeEstado from "../../components/BadgeEstado";
+import Dialogo from "../../components/Dialogo";
+
+const ESTADOS = ["Disponible", "En uso", "En reparación", "Fuera de servicio"];
+
+const ACCIONES = {
+  estado: { titulo: "Cambiar estado", boton: "Cambiar estado", ejecutar: (id, v) => cambiarEstado(id, v.estado, v.observaciones) },
+  baja: { titulo: "Dar de baja", boton: "Dar de baja", peligro: true, ejecutar: (id, v) => darDeBaja(id, v.motivo, v.observaciones) },
+  perdida: { titulo: "Registrar pérdida", boton: "Registrar pérdida", peligro: true, ejecutar: (id, v) => registrarPerdida(id, v.motivo, v.observaciones) },
+  revivir: { titulo: "Revivir equipo", boton: "Revivir", ejecutar: (id, v) => revivir(id, v.observaciones) },
+};
+
+const TIPOS = {
+  ALTA: "Alta",
+  EDICION: "Edición",
+  CAMBIO_ESTADO: "Cambio de estado",
+  BAJA: "Baja",
+  PERDIDA: "Pérdida",
+  REVIVIR: "Revivido",
+  MANTENIMIENTO: "Mantenimiento",
+  TRASLADO_SALIDA: "Traslado: salida",
+  TRASLADO_ENTRADA: "Traslado: entrada",
+};
+
+const CAMPOS = {
+  articulo_id: "Artículo",
+  lugar_id: "Lugar",
+  fabricante: "Fabricante",
+  numero_serie: "Número de serie",
+  metros: "Metros",
+  condicion: "Condición",
+  notas: "Notas",
+};
+
+const FECHA_HORA = new Intl.DateTimeFormat("es-AR", {
+  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
+});
 
 function Seccion({ titulo, children }) {
   return (
@@ -27,22 +65,160 @@ function Datos({ lista }) {
   );
 }
 
-export default function Ficha() {
+// Cuadro de confirmación de una acción sobre el equipo.
+function Accion({ tipo, equipo, onCerrar, onHecho }) {
+  const { titulo, boton, peligro, ejecutar } = ACCIONES[tipo];
+  const [valores, setValores] = useState({ estado: "", motivo: "", observaciones: "" });
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState(null);
+
+  const campo = (nombre) => ({
+    value: valores[nombre],
+    onChange: (ev) => setValores({ ...valores, [nombre]: ev.target.value }),
+  });
+  const faltaDato = (tipo === "estado" && !valores.estado) || (peligro && !valores.motivo.trim());
+
+  async function confirmar(ev) {
+    ev.preventDefault();
+    if (faltaDato || guardando) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      await ejecutar(equipo.id, valores);
+      onHecho();
+    } catch (e) {
+      // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.
+      setError(["P0001", "42501"].includes(e.code)
+        ? e.message
+        : "No se pudo confirmar si se guardó. Cerrá este cuadro y revisá el historial antes de repetir.");
+      setGuardando(false);
+    }
+  }
+
+  return (
+    // Al cerrar con un error se recarga la ficha: puede haber cambiado.
+    <Dialogo titulo={titulo} fijo={guardando} onCerrar={error ? onHecho : onCerrar}>
+      <div className={`dialogo-equipo ${peligro ? "peligro" : ""}`}>
+        <strong>{equipo.codigo}</strong>
+        <span>{equipo.articulo}</span>
+      </div>
+      <form onSubmit={confirmar}>
+        {tipo === "estado" && (
+          <label>
+            Estado nuevo
+            <select {...campo("estado")} required>
+              <option value="">Elegir…</option>
+              {ESTADOS.filter((x) => x !== equipo.estado).map((x) => <option key={x}>{x}</option>)}
+            </select>
+          </label>
+        )}
+        {peligro && (
+          <label>
+            Motivo (obligatorio)
+            <textarea {...campo("motivo")} rows="2" required />
+          </label>
+        )}
+        <label>
+          Observaciones (opcional)
+          <textarea {...campo("observaciones")} rows="2" />
+        </label>
+        {error && <p className="dialogo-error" role="alert">{error}</p>}
+        <div className="dialogo-botones">
+          <button type="button" className="page-btn" onClick={error ? onHecho : onCerrar} disabled={guardando}>
+            Cancelar
+          </button>
+          <button type="submit" className={`btn ${peligro ? "btn-peligro" : ""}`} disabled={faltaDato || guardando}>
+            {guardando ? "Guardando…" : boton}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
+  );
+}
+
+function Movimiento({ m }) {
+  const cambios = Object.entries(m.cambios ?? {});
+  return (
+    <li>
+      <div className="mov-cabecera">
+        <strong>{TIPOS[m.tipo] ?? m.tipo}</strong>
+        <span>{FECHA_HORA.format(new Date(m.created_at))} · {m.quien}</span>
+      </div>
+      {m.estado_anterior && m.estado_nuevo && <p>{m.estado_anterior} → {m.estado_nuevo}</p>}
+      {m.tipo === "ALTA" && <p>Estado inicial: {m.estado_nuevo}</p>}
+      {m.tipo === "EDICION" && cambios.map(([nombre, { antes, despues }]) => (
+        <p key={nombre}>{CAMPOS[nombre] ?? nombre}: {antes ?? "—"} → {despues ?? "—"}</p>
+      ))}
+      {m.tipo === "REVIVIR" && m.cambios && (
+        <p>
+          Estaba {m.cambios.tipo_baja?.antes === "perdida" ? "perdido" : "dado de baja"}
+          {m.cambios.motivo_baja?.antes && `: ${m.cambios.motivo_baja.antes}`}
+        </p>
+      )}
+      {m.motivo && <p>Motivo: {m.motivo}</p>}
+      {m.observaciones && <p className="tenue">{m.observaciones}</p>}
+    </li>
+  );
+}
+
+// Se vuelve a leer cuando cambia `version` (después de cada acción).
+function Historial({ equipoId, version }) {
+  const [lectura, setLectura] = useState(null);
+  const [intento, setIntento] = useState(0);
+
+  useEffect(() => {
+    let vigente = true;
+    leerHistorial(equipoId)
+      .then((movimientos) => vigente && setLectura({ movimientos }))
+      .catch(() => vigente && setLectura({ error: true }));
+    return () => { vigente = false; };
+  }, [equipoId, version, intento]);
+
+  let contenido;
+  if (!lectura) {
+    contenido = <p className="tenue">Cargando…</p>;
+  } else if (lectura.error) {
+    contenido = (
+      <>
+        <p>No se pudo cargar el historial.</p>
+        <button className="btn" onClick={() => setIntento(intento + 1)}>Reintentar</button>
+      </>
+    );
+  } else if (lectura.movimientos.length === 0) {
+    contenido = <p className="tenue">Sin movimientos todavía.</p>;
+  } else {
+    contenido = (
+      <ul className="historial">
+        {lectura.movimientos.map((m) => <Movimiento key={m.id} m={m} />)}
+      </ul>
+    );
+  }
+
+  return <Seccion titulo="Historial">{contenido}</Seccion>;
+}
+
+export default function Ficha({ rol }) {
   const codigo = useParams().codigo.toUpperCase();
   // Para volver a la tabla con la misma búsqueda, filtros y página.
   const volver = `/equipos${useLocation().state?.volver ?? ""}`;
   // Resultado de la última lectura, y para qué código e intento fue.
   const [lectura, setLectura] = useState(null);
   const [intento, setIntento] = useState(0);
+  // Sube después de cada acción: recarga sin vaciar la pantalla.
+  const [version, setVersion] = useState(0);
+  const [accion, setAccion] = useState(null);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [codigo]);
 
   useEffect(() => {
     let vigente = true;
-    window.scrollTo({ top: 0 });
     leerEquipo(codigo)
       .then((equipo) => vigente && setLectura({ codigo, intento, equipo }))
       .catch(() => vigente && setLectura({ codigo, intento, error: true }));
     return () => { vigente = false; };
-  }, [codigo, intento]);
+  }, [codigo, intento, version]);
 
   const lista = lectura?.codigo === codigo && lectura.intento === intento;
   const e = lista ? lectura.equipo : null;
@@ -61,6 +237,12 @@ export default function Ficha() {
     );
   }
 
+  // Solo para mostrar los botones: el permiso lo controla la base.
+  let acciones = [];
+  if (e.activo && (rol === "operador" || rol === "admin")) acciones = ["estado", "baja", "perdida"];
+  if (!e.activo && rol === "admin") acciones = ["revivir"];
+  const perdido = e.tipo_baja === "perdida";
+
   return (
     <main className="ficha">
       <Link className="ficha-volver" to={volver}>← Volver a equipos</Link>
@@ -71,13 +253,22 @@ export default function Ficha() {
         <div className="ficha-badges">
           <BadgeEstado estado={e.estado} />
           {e.vencido && <span className="badge badge-rojo">Mantenimiento vencido</span>}
-          {!e.activo && <span className="badge badge-rojo">Dado de baja</span>}
+          {!e.activo && <span className="badge badge-rojo">{perdido ? "Perdido" : "Dado de baja"}</span>}
         </div>
+        {acciones.length > 0 && (
+          <div className="ficha-acciones">
+            {acciones.map((a) => (
+              <button key={a} className={`page-btn ${ACCIONES[a].peligro ? "peligro" : ""}`} onClick={() => setAccion(a)}>
+                {ACCIONES[a].titulo}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {!e.activo && (
-        <Seccion titulo="Baja">
-          <Datos lista={[["Fecha", fecha(e.fecha_baja?.slice(0, 10))], ["Motivo", e.motivo_baja]]} />
+        <Seccion titulo={perdido ? "Pérdida" : "Baja"}>
+          <Datos lista={[["Fecha", new Date(e.fecha_baja).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" })], ["Motivo", e.motivo_baja]]} />
         </Seccion>
       )}
 
@@ -114,6 +305,17 @@ export default function Ficha() {
       <Seccion titulo="Notas">
         {e.notas ? <p className="ficha-notas">{e.notas}</p> : <p className="tenue">Sin notas.</p>}
       </Seccion>
+
+      <Historial key={e.id} equipoId={e.id} version={version} />
+
+      {accion && (
+        <Accion
+          tipo={accion}
+          equipo={e}
+          onCerrar={() => setAccion(null)}
+          onHecho={() => { setAccion(null); setVersion((v) => v + 1); }}
+        />
+      )}
     </main>
   );
 }

@@ -78,7 +78,7 @@ export default function App() {
         </div>
         <Routes>
           <Route path="/equipos" element={<Equipos />} />
-          <Route path="/equipos/:codigo" element={<Ficha />} />
+          <Route path="/equipos/:codigo" element={<Ficha rol={perfil.rol} />} />
           <Route path="/stock" element={<Stock />} />
           <Route path="*" element={<Navigate to="/equipos" replace />} />
         </Routes>

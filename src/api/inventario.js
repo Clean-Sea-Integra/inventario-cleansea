@@ -89,7 +89,7 @@ async function leerUna(tabla, columnas, campo, valor) {
 export async function leerEquipo(codigo) {
   const equipo = await leerUna(
     "inv_equipos",
-    "codigo, codigo_anterior, articulo_id, fabricante, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, notas, fecha_ult_mant, fecha_prox_mant, activo, fecha_baja, motivo_baja",
+    "id, codigo, codigo_anterior, articulo_id, fabricante, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, notas, fecha_ult_mant, fecha_prox_mant, activo, fecha_baja, motivo_baja, tipo_baja",
     "codigo",
     codigo,
   );
@@ -175,3 +175,66 @@ export async function leerStock() {
     ubicaciones: [...ubicaciones].sort(porNombre),
   };
 }
+
+// Nombres de las filas pedidas, como mapa id → nombre.
+async function nombresDe(tabla, ids) {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.from(tabla).select("id, nombre").in("id", ids);
+  if (error) throw error;
+  return new Map(data.map((f) => [f.id, f.nombre]));
+}
+
+// Movimientos de un equipo, del más nuevo al más viejo, con quién los hizo
+// y los ids de artículo y lugar cambiados por sus nombres.
+export async function leerHistorial(equipoId) {
+  const [movimientos, perfiles] = await Promise.all([
+    supabase
+      .from("inv_movimientos")
+      .select("id, tipo, estado_anterior, estado_nuevo, cambios, motivo, observaciones, created_at, creado_por")
+      .eq("equipo_id", equipoId)
+      .order("created_at", { ascending: false }),
+    supabase.rpc("inv_nombres_perfiles"),
+  ]);
+  if (movimientos.error) throw movimientos.error;
+  if (perfiles.error) throw perfiles.error;
+
+  const idsDe = (campo) => [...new Set(
+    movimientos.data.flatMap((m) => [m.cambios?.[campo]?.antes, m.cambios?.[campo]?.despues]).filter(Boolean),
+  )];
+  const [articulos, lugares] = await Promise.all([
+    nombresDe("inv_catalogo", idsDe("articulo_id")),
+    nombresDe("inv_lugares", idsDe("lugar_id")),
+  ]);
+
+  const persona = porId(perfiles.data);
+  const nombres = { articulo_id: articulos, lugar_id: lugares };
+
+  return movimientos.data.map((m) => ({
+    ...m,
+    quien: m.creado_por ? persona.get(m.creado_por)?.nombre ?? "Usuario sin perfil" : "Sin usuario",
+    cambios: m.cambios && Object.fromEntries(
+      Object.entries(m.cambios).map(([campo, { antes, despues }]) => {
+        const nombre = (v) => nombres[campo]?.get(v) ?? v;
+        return [campo, { antes: nombre(antes), despues: nombre(despues) }];
+      }),
+    ),
+  }));
+}
+
+// Operaciones de equipos: la base valida el permiso, cambia y registra.
+async function operar(funcion, argumentos) {
+  const { error } = await supabase.rpc(funcion, argumentos);
+  if (error) throw error;
+}
+
+export const cambiarEstado = (id, estado, observaciones) =>
+  operar("inv_equipo_cambiar_estado", { p_equipo_id: id, p_estado: estado, p_observaciones: observaciones });
+
+export const darDeBaja = (id, motivo, observaciones) =>
+  operar("inv_equipo_baja", { p_equipo_id: id, p_motivo: motivo, p_observaciones: observaciones });
+
+export const registrarPerdida = (id, motivo, observaciones) =>
+  operar("inv_equipo_perdida", { p_equipo_id: id, p_motivo: motivo, p_observaciones: observaciones });
+
+export const revivir = (id, observaciones) =>
+  operar("inv_equipo_revivir", { p_equipo_id: id, p_observaciones: observaciones });
