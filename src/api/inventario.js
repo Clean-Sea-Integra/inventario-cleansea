@@ -294,3 +294,13 @@ export async function altaEquipo(d) {
 // `cambios` lleva solo los campos modificados.
 export const editarEquipo = (id, cambios, observaciones) =>
   operar("inv_equipo_editar", { p_equipo_id: id, p_cambios: cambios, p_observaciones: observaciones });
+
+// Operaciones de stock sobre una línea existente.
+export const consumirStock = (id, cantidad, motivo, observaciones) =>
+  operar("inv_stock_consumo", { p_stock_id: id, p_cantidad: cantidad, p_motivo: motivo, p_observaciones: observaciones });
+
+export const perderStock = (id, cantidad, motivo, observaciones) =>
+  operar("inv_stock_perdida", { p_stock_id: id, p_cantidad: cantidad, p_motivo: motivo, p_observaciones: observaciones });
+
+export const ajustarStock = (id, contada, motivo, observaciones) =>
+  operar("inv_stock_ajuste", { p_stock_id: id, p_cantidad_contada: contada, p_motivo: motivo, p_observaciones: observaciones });

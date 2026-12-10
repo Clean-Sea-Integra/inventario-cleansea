@@ -79,7 +79,7 @@ export default function App() {
         <Routes>
           <Route path="/equipos" element={<Equipos rol={perfil.rol} />} />
           <Route path="/equipos/:codigo" element={<Ficha rol={perfil.rol} />} />
-          <Route path="/stock" element={<Stock />} />
+          <Route path="/stock" element={<Stock rol={perfil.rol} />} />
           <Route path="*" element={<Navigate to="/equipos" replace />} />
         </Routes>
       </>

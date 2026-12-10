@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { leerStock } from "../../api/inventario";
 import { normalizar, numero } from "../../lib/formatos";
 import Filtro from "../../components/Filtro";
+import AccionStock from "./AccionStock";
 
 const FILTROS = ["familia", "subtipo", "ubicacion"];
 const conId = (lista) => lista.map((x) => ({ valor: x.id, texto: x.nombre }));
@@ -24,7 +25,8 @@ function Cantidad({ fila }) {
   return <td className="derecha cantidad">{numero(fila.cantidad)} <span className="tenue">{fila.unidad}</span></td>;
 }
 
-function Detalle({ lineas }) {
+// Sin `onOperar` (consulta, receptor) la tabla es de solo lectura.
+function Detalle({ lineas, onOperar }) {
   return (
     <table className="tabla">
       <thead>
@@ -35,6 +37,7 @@ function Detalle({ lineas }) {
           <th className="solo-grande">Lugar</th>
           <th className="derecha">Cantidad</th>
           <th className="solo-grande">Notas</th>
+          {onOperar && <th />}
         </tr>
       </thead>
       <tbody>
@@ -52,6 +55,11 @@ function Detalle({ lineas }) {
             <td className="solo-grande">{l.lugar}</td>
             <Cantidad fila={l} />
             <td className="solo-grande notas">{l.notas}</td>
+            {onOperar && (
+              <td className="derecha">
+                <button className="page-btn" onClick={() => onOperar(l)}>Operar</button>
+              </td>
+            )}
           </tr>
         ))}
       </tbody>
@@ -84,12 +92,14 @@ function Totales({ lineas }) {
   );
 }
 
-export default function Stock() {
+export default function Stock({ rol }) {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
   const [verFiltros, setVerFiltros] = useState(false);
   const [params, setParams] = useSearchParams();
+  // Línea que se está operando.
+  const [operando, setOperando] = useState(null);
 
   useEffect(() => {
     let vigente = true;
@@ -133,6 +143,8 @@ export default function Stock() {
 
   const cuantos = porTotal ? new Set(filtradas.map((l) => l.articulo_id)).size : filtradas.length;
   const nombre = porTotal ? ["artículo", "artículos"] : ["línea", "líneas"];
+  // Solo para mostrar los botones: el permiso lo controla la base.
+  const puedeOperar = rol === "operador" || rol === "admin";
 
   return (
     <main className="pie">
@@ -169,9 +181,19 @@ export default function Stock() {
       </div>
 
       <div className="tabla-marco">
-        {porTotal ? <Totales lineas={filtradas} /> : <Detalle lineas={filtradas} />}
+        {porTotal
+          ? <Totales lineas={filtradas} />
+          : <Detalle lineas={filtradas} onOperar={puedeOperar ? setOperando : null} />}
         {filtradas.length === 0 && <p className="sin-resultados">No hay stock con esos filtros.</p>}
       </div>
+
+      {operando && (
+        <AccionStock
+          linea={operando}
+          onCerrar={() => setOperando(null)}
+          onHecho={() => { setOperando(null); setIntento((n) => n + 1); }}
+        />
+      )}
     </main>
   );
 }
