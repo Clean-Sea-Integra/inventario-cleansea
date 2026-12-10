@@ -269,8 +269,12 @@ function Historial({ equipoId, version }) {
 
 export default function Ficha({ rol }) {
   const codigo = useParams().codigo.toUpperCase();
-  // Para volver a la tabla con la misma búsqueda, filtros y página.
-  const volver = `/equipos${useLocation().state?.volver ?? ""}`;
+  // Para volver a la pantalla de la que se vino (equipos o mantenimiento) con la
+  // misma búsqueda, filtros y página.
+  const { state } = useLocation();
+  const desde = state?.desde ?? "/equipos";
+  const volver = `${desde}${state?.volver ?? ""}`;
+  const textoVolver = `← Volver a ${desde.slice(1)}`;
   // Resultado de la última lectura, y para qué código e intento fue.
   const [lectura, setLectura] = useState(null);
   const [intento, setIntento] = useState(0);
@@ -305,7 +309,7 @@ export default function Ficha({ rol }) {
         {lista && lectura.error && (
           <button className="btn" onClick={() => setIntento(intento + 1)}>Reintentar</button>
         )}
-        <p><Link to={volver}>← Volver a equipos</Link></p>
+        <p><Link to={volver}>{textoVolver}</Link></p>
       </main>
     );
   }
@@ -319,7 +323,7 @@ export default function Ficha({ rol }) {
 
   return (
     <main className="ficha">
-      <Link className="ficha-volver" to={volver}>← Volver a equipos</Link>
+      <Link className="ficha-volver" to={volver}>{textoVolver}</Link>
 
       <div className="ficha-cabecera">
         <div className="ficha-codigo">{e.codigo}</div>

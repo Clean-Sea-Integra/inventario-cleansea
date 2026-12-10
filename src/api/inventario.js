@@ -1,15 +1,15 @@
 import { supabase } from "../lib/supabase";
-import { hoy, normalizar } from "../lib/formatos";
+import { normalizar } from "../lib/formatos";
 
 // Supabase entrega como máximo 1000 filas por consulta: se pide en tandas
 // hasta completar el total, para que no falten filas sin avisar.
 const TANDA = 1000;
 
-export async function leerTodo(tabla, columnas, filtrar = (consulta) => consulta) {
+export async function leerTodo(tabla, columnas, filtrar = (consulta) => consulta, orden = "id") {
   const filas = [];
   for (;;) {
     const { data, error, count } = await filtrar(supabase.from(tabla).select(columnas, { count: "exact" }))
-      .order("id")
+      .order(orden)
       .range(filas.length, filas.length + TANDA - 1);
     if (error) throw error;
     filas.push(...data);
@@ -22,7 +22,7 @@ const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 
 // Equipos (también los inactivos) con los nombres ya resueltos, más las listas para filtrar.
 export async function leerEquipos() {
-  const [equipos, catalogo, familias, subtipos, ubicaciones, lugares, alias] = await Promise.all([
+  const [equipos, catalogo, familias, subtipos, ubicaciones, lugares, alias, vencidos] = await Promise.all([
     leerTodo("inv_equipos", "id, codigo, codigo_anterior, articulo_id, ubicacion_id, lugar_id, estado, condicion, numero_serie, metros, fecha_prox_mant, notas, activo, tipo_baja, fecha_baja, motivo_baja, remito_en_transito_id"),
     leerTodo("inv_catalogo", "id, nombre, familia_id, subtipo_id, lleva_mantenimiento"),
     leerTodo("inv_familias", "id, nombre"),
@@ -30,6 +30,9 @@ export async function leerEquipos() {
     leerTodo("inv_ubicaciones", "id, codigo, nombre, activo"),
     leerTodo("inv_lugares", "id, nombre"),
     leerTodo("inv_alias", "id, articulo_id, alias"),
+    // Qué está vencido lo decide la vista de la base.
+    leerTodo("inv_equipos_mantenimiento", "equipo_id",
+      (consulta) => consulta.eq("estado_mant", "vencido"), "equipo_id"),
   ]);
 
   const articulos = porId(catalogo);
@@ -43,7 +46,7 @@ export async function leerEquipos() {
     aliasDe.set(a.articulo_id, `${aliasDe.get(a.articulo_id) ?? ""} ${a.alias}`);
   }
 
-  const fechaHoy = hoy();
+  const estaVencido = new Set(vencidos.map((v) => v.equipo_id));
   const lista = equipos
     .map((e) => {
       const art = articulos.get(e.articulo_id);
@@ -58,7 +61,7 @@ export async function leerEquipos() {
         ubicacionCodigo: ubicacion.get(e.ubicacion_id)?.codigo ?? "",
         lugar: lugar.get(e.lugar_id)?.nombre ?? "",
         llevaMantenimiento: art?.lleva_mantenimiento ?? false,
-        vencido: e.activo && Boolean(e.fecha_prox_mant) && e.fecha_prox_mant < fechaHoy,
+        vencido: estaVencido.has(e.id),
         busqueda: normalizar(
           [e.codigo, e.codigo_anterior, art?.nombre, aliasDe.get(e.articulo_id), e.numero_serie, e.notas].join(" "),
         ),
@@ -70,6 +73,54 @@ export async function leerEquipos() {
     equipos: lista,
     familias: [...familias].sort(porNombre),
     subtipos: [...subtipos].sort(porNombre),
+    ubicaciones: [...ubicaciones].sort(porNombre),
+  };
+}
+
+// Equipos con mantenimiento vencido, próximo o sin fecha, según la vista de la
+// base, con los nombres resueltos. Primero lo más atrasado.
+export async function leerPendientesMantenimiento() {
+  const [pendientes, catalogo, familias, ubicaciones, lugares, alias] = await Promise.all([
+    leerTodo("inv_equipos_mantenimiento",
+      "equipo_id, codigo, articulo_id, ubicacion_id, lugar_id, estado, remito_en_transito_id, lleva_mantenimiento, frecuencia_mant_dias, fecha_ult_mant, fecha_prox_mant, dias_para_vencer, estado_mant",
+      (consulta) => consulta.in("estado_mant", ["vencido", "proximo", "sin_fecha"]), "equipo_id"),
+    leerTodo("inv_catalogo", "id, nombre, familia_id"),
+    leerTodo("inv_familias", "id, nombre"),
+    leerTodo("inv_ubicaciones", "id, nombre"),
+    leerTodo("inv_lugares", "id, nombre"),
+    leerTodo("inv_alias", "id, articulo_id, alias"),
+  ]);
+
+  const articulos = porId(catalogo);
+  const ubicacion = porId(ubicaciones);
+  const lugar = porId(lugares);
+
+  const aliasDe = new Map();
+  for (const a of alias) {
+    aliasDe.set(a.articulo_id, `${aliasDe.get(a.articulo_id) ?? ""} ${a.alias}`);
+  }
+
+  const equipos = pendientes
+    .map((e) => {
+      const art = articulos.get(e.articulo_id);
+      return {
+        ...e,
+        id: e.equipo_id,
+        articulo: art?.nombre ?? "",
+        familiaId: art?.familia_id ?? "",
+        ubicacion: ubicacion.get(e.ubicacion_id)?.nombre ?? "",
+        lugar: lugar.get(e.lugar_id)?.nombre ?? "",
+        llevaMantenimiento: e.lleva_mantenimiento,
+        frecuenciaDias: e.frecuencia_mant_dias,
+        dias: e.dias_para_vencer,
+        busqueda: normalizar([e.codigo, art?.nombre, aliasDe.get(e.articulo_id)].join(" ")),
+      };
+    })
+    .sort((a, b) => (a.dias ?? 0) - (b.dias ?? 0) || a.codigo.localeCompare(b.codigo));
+
+  return {
+    equipos,
+    familias: [...familias].sort(porNombre),
     ubicaciones: [...ubicaciones].sort(porNombre),
   };
 }
@@ -97,10 +148,11 @@ export async function leerEquipo(codigo) {
     leerUna("inv_ubicaciones", "nombre", "id", equipo.ubicacion_id),
     leerUna("inv_lugares", "nombre", "id", equipo.lugar_id),
   ]);
-  const [familia, subtipo, remito] = await Promise.all([
+  const [familia, subtipo, remito, mantenimiento] = await Promise.all([
     leerUna("inv_familias", "nombre", "id", articulo?.familia_id),
     leerUna("inv_subtipos", "nombre", "id", articulo?.subtipo_id),
     leerUna("inv_remitos", "numero, destino_id", "id", equipo.remito_en_transito_id),
+    leerUna("inv_equipos_mantenimiento", "estado_mant", "equipo_id", equipo.id),
   ]);
   const destino = await leerUna("inv_ubicaciones", "nombre", "id", remito?.destino_id);
 
@@ -121,7 +173,8 @@ export async function leerEquipo(codigo) {
     ubicacion: ubicacion?.nombre,
     lugar: lugar?.nombre,
     transito: remito && { numero: remito.numero, destino: destino?.nombre },
-    vencido: Boolean(equipo.fecha_prox_mant) && equipo.fecha_prox_mant < hoy(),
+    // Qué está vencido lo decide la vista de la base (solo tiene equipos activos).
+    vencido: mantenimiento?.estado_mant === "vencido",
   };
 }
 
