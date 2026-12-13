@@ -11,6 +11,7 @@ import Remitos from "./pages/remitos/Remitos";
 import Remito from "./pages/remitos/Remito";
 import FormRemito from "./pages/remitos/FormRemito";
 import Mantenimiento from "./pages/mantenimiento/Mantenimiento";
+import Admin from "./pages/admin/Admin";
 import Importar from "./pages/importar/Importar";
 
 const PORTAL_URL = "https://clean-sea-portal.vercel.app";
@@ -83,7 +84,7 @@ export default function App() {
             <NavLink to="/stock" className="tab-btn">Stock</NavLink>
             <NavLink to="/remitos" className="tab-btn">Remitos</NavLink>
             <NavLink to="/mantenimiento" className="tab-btn">Mantenimiento</NavLink>
-            {perfil.rol === "admin" && <NavLink to="/importar" className="tab-btn">Importar</NavLink>}
+            {perfil.rol === "admin" && <NavLink to="/admin" className="tab-btn">Admin</NavLink>}
           </nav>
         </div>
         <Routes>
@@ -99,7 +100,12 @@ export default function App() {
           <Route path="/remitos/:numero" element={<Remito rol={perfil.rol} />} />
           <Route path="/mantenimiento" element={<Mantenimiento rol={perfil.rol} />} />
           {/* Solo para no mostrar la pantalla: el permiso lo controla la base. */}
-          <Route path="/importar" element={perfil.rol === "admin" ? <Importar /> : <Navigate to="/equipos" replace />} />
+          <Route path="/importar" element={<Navigate to="/admin/importar" replace />} />
+          {/* Un solo control de rol para todo /admin; las pantallas nuevas se suman como hijas. */}
+          <Route path="/admin" element={perfil.rol === "admin" ? <Admin /> : <Navigate to="/equipos" replace />}>
+            <Route index element={<Navigate to="importar" replace />} />
+            <Route path="importar" element={<Importar />} />
+          </Route>
           <Route path="*" element={<Navigate to="/equipos" replace />} />
         </Routes>
       </>
