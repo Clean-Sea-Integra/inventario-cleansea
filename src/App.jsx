@@ -3,6 +3,7 @@ import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { supabase } from "./lib/supabase";
 import { leerPerfil, salir } from "./api/sesion";
 import Login from "./pages/login/Login";
+import Tablero from "./pages/tablero/Tablero";
 import Equipos from "./pages/equipos/Equipos";
 import Ficha from "./pages/equipos/Ficha";
 import Stock from "./pages/stock/Stock";
@@ -77,6 +78,7 @@ export default function App() {
           <div className="hero-eyebrow">Sistema de inventario</div>
           <h1 className="hero-title">Equipamiento <span>operativo</span></h1>
           <nav className="tabs">
+            <NavLink to="/" end className="tab-btn">Tablero</NavLink>
             <NavLink to="/equipos" className="tab-btn">Equipos</NavLink>
             <NavLink to="/stock" className="tab-btn">Stock</NavLink>
             <NavLink to="/remitos" className="tab-btn">Remitos</NavLink>
@@ -85,6 +87,7 @@ export default function App() {
           </nav>
         </div>
         <Routes>
+          <Route path="/" element={<Tablero />} />
           <Route path="/equipos" element={<Equipos rol={perfil.rol} />} />
           <Route path="/equipos/:codigo" element={<Ficha rol={perfil.rol} />} />
           <Route path="/stock" element={<Stock rol={perfil.rol} />} />
