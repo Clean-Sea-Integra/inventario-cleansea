@@ -213,3 +213,11 @@
   .firmas strong { font-size: 12px; }
   .firmas p { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--text); font-size: 10px; color: var(--muted); }
 }
+
+/* Importar: lista de plantillas */
+.plantillas { list-style: none; margin-top: 12px; }
+.plantillas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.plantillas li div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.plantillas .tenue { font-size: 12px; }
+.plantillas .page-btn { white-space: nowrap; }
+@media (max-width: 640px) { .plantillas li { flex-direction: column; align-items: flex-start; } }

@@ -10,6 +10,7 @@ import Remitos from "./pages/remitos/Remitos";
 import Remito from "./pages/remitos/Remito";
 import FormRemito from "./pages/remitos/FormRemito";
 import Mantenimiento from "./pages/mantenimiento/Mantenimiento";
+import Importar from "./pages/importar/Importar";
 
 const PORTAL_URL = "https://clean-sea-portal.vercel.app";
 
@@ -80,6 +81,7 @@ export default function App() {
             <NavLink to="/stock" className="tab-btn">Stock</NavLink>
             <NavLink to="/remitos" className="tab-btn">Remitos</NavLink>
             <NavLink to="/mantenimiento" className="tab-btn">Mantenimiento</NavLink>
+            {perfil.rol === "admin" && <NavLink to="/importar" className="tab-btn">Importar</NavLink>}
           </nav>
         </div>
         <Routes>
@@ -93,6 +95,8 @@ export default function App() {
             : <Navigate to="/remitos" replace />} />
           <Route path="/remitos/:numero" element={<Remito rol={perfil.rol} />} />
           <Route path="/mantenimiento" element={<Mantenimiento rol={perfil.rol} />} />
+          {/* Solo para no mostrar la pantalla: el permiso lo controla la base. */}
+          <Route path="/importar" element={perfil.rol === "admin" ? <Importar /> : <Navigate to="/equipos" replace />} />
           <Route path="*" element={<Navigate to="/equipos" replace />} />
         </Routes>
       </>

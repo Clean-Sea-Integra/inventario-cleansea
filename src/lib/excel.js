@@ -11,3 +11,12 @@ export async function escribirExcel(datosHojas, opciones) {
   const { default: writeExcelFile } = await import("write-excel-file/browser");
   return writeExcelFile(datosHojas, opciones);
 }
+
+// Una celda leída, como el texto que espera la importación de la base.
+// Una fecha de Excel pasa a AAAA-MM-DD (la librería la entrega a las 00:00 UTC);
+// un texto como "31/12/2026" queda igual, y la base acepta las dos formas.
+export function textoDeCelda(valor) {
+  if (valor === null || valor === undefined) return "";
+  if (valor instanceof Date) return Number.isNaN(valor.getTime()) ? "" : valor.toISOString().slice(0, 10);
+  return String(valor).trim();
+}

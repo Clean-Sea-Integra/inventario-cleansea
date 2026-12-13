@@ -534,3 +534,28 @@ export async function leerHistorialStock({ articulo_id, ubicacion_id, lugar_id }
     quien: m.creado_por ? persona.get(m.creado_por)?.nombre ?? "Usuario sin perfil" : "Sin usuario",
   }));
 }
+
+// Los valores que hay hoy en la base, para la hoja "Listas" de las plantillas de importación.
+// Solo lo activo: lo inactivo no se puede usar en una carga nueva.
+export async function leerListasPlantillas() {
+  const [catalogo, familias, subtipos, ubicaciones, lugares] = await Promise.all([
+    leerTodo("inv_catalogo", "id, nombre, control, activo"),
+    leerTodo("inv_familias", "id, nombre, prefijo, activo"),
+    leerTodo("inv_subtipos", "id, nombre, familia_id, activo"),
+    leerTodo("inv_ubicaciones", "id, codigo, nombre, activo"),
+    leerTodo("inv_lugares", "id, nombre, ubicacion_id, activo"),
+  ]);
+  const familia = porId(familias);
+  const ubicacion = porId(ubicaciones);
+  const activos = (lista) => lista.filter((x) => x.activo).sort(porNombre);
+  return {
+    articulosUnidad: activos(catalogo.filter((a) => a.control === "unidad")),
+    articulosCantidad: activos(catalogo.filter((a) => a.control === "cantidad")),
+    familias: activos(familias),
+    subtipos: activos(subtipos).map((s) => ({ ...s, familia: familia.get(s.familia_id)?.nombre ?? "" }))
+      .sort((a, b) => a.familia.localeCompare(b.familia, "es") || a.nombre.localeCompare(b.nombre, "es")),
+    ubicaciones: activos(ubicaciones),
+    lugares: activos(lugares).map((l) => ({ ...l, ubicacion: ubicacion.get(l.ubicacion_id)?.nombre ?? "" }))
+      .sort((a, b) => a.ubicacion.localeCompare(b.ubicacion, "es") || a.nombre.localeCompare(b.nombre, "es")),
+  };
+}
