@@ -13,7 +13,9 @@
     "@supabase/supabase-js": "^2.106.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "react-router-dom": "^7.15.1"
+    "react-router-dom": "^7.15.1",
+    "read-excel-file": "9.3.26",
+    "write-excel-file": "4.1.13"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
