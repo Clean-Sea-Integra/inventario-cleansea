@@ -27,11 +27,15 @@ function pendientesPrimero(a, b) {
 
 // Todos los remitos con los nombres de las ubicaciones y cuánto lleva cada uno.
 export async function leerRemitos() {
-  const [remitos, ubicaciones] = await Promise.all([
-    leerTodo("inv_remitos", `${COLUMNAS}, inv_remito_items(equipo_id)`),
+  const [remitos, ubicaciones, perfiles] = await Promise.all([
+    leerTodo("inv_remitos", `${COLUMNAS}, creado_por, cerrado_por, fecha_cierre, motivo, inv_remito_items(equipo_id)`),
     leerTodo("inv_ubicaciones", "id, nombre"),
+    supabase.rpc("inv_nombres_perfiles"),
   ]);
+  if (perfiles.error) throw perfiles.error;
   const ubicacion = porId(ubicaciones);
+  const persona = porId(perfiles.data);
+  const quien = (id) => (id ? persona.get(id)?.nombre ?? "Usuario sin perfil" : "Sin usuario");
 
   return {
     remitos: remitos
@@ -44,6 +48,9 @@ export async function leerRemitos() {
           destino: ubicacion.get(r.destino_id)?.nombre ?? "",
           equipos,
           lineas: items.length - equipos,
+          items: items.length,
+          emisor: quien(r.creado_por),
+          cerradoPor: r.fecha_cierre ? quien(r.cerrado_por) : "",
         };
       })
       .sort(pendientesPrimero),

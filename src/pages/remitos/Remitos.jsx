@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { leerRemitos } from "../../api/remitos";
 import { fechaHora, normalizar, numero } from "../../lib/formatos";
 import BadgeRemito from "../../components/BadgeRemito";
+import BotonExportar from "../../components/BotonExportar";
 import Filtro from "../../components/Filtro";
 import Paginacion from "../../components/Paginacion";
 
@@ -15,6 +16,23 @@ const contenido = (r) => [
   r.equipos > 0 && `${r.equipos} ${r.equipos === 1 ? "equipo" : "equipos"}`,
   r.lineas > 0 && `${r.lineas} de stock`,
 ].filter(Boolean).join(" · ");
+
+// "Cerrado por" es quien recibió, rechazó o anuló; vacío si sigue pendiente.
+const COLUMNAS_EXPORTAR = [
+  { titulo: "Número", ancho: 14, valor: (r) => r.numero },
+  { titulo: "Origen", ancho: 22, valor: (r) => r.origen },
+  { titulo: "Destino", ancho: 22, valor: (r) => r.destino },
+  { titulo: "Estado", ancho: 24, valor: (r) => r.estado },
+  { titulo: "Emitido", ancho: 17, valor: (r) => fechaHora(r.created_at) },
+  { titulo: "Emitido por", ancho: 22, valor: (r) => r.emisor },
+  { titulo: "Equipos", ancho: 9, tipo: "numero", valor: (r) => r.equipos },
+  { titulo: "Líneas de stock", ancho: 15, tipo: "numero", valor: (r) => r.lineas },
+  { titulo: "Ítems", ancho: 8, tipo: "numero", valor: (r) => r.items },
+  { titulo: "Transportista", ancho: 22, valor: (r) => r.transportista },
+  { titulo: "Cerrado por", ancho: 22, valor: (r) => r.cerradoPor },
+  { titulo: "Fecha de cierre", ancho: 17, valor: (r) => fechaHora(r.fecha_cierre) },
+  { titulo: "Motivo", ancho: 40, valor: (r) => r.motivo },
+];
 
 export default function Remitos({ rol }) {
   const [datos, setDatos] = useState(null);
@@ -105,6 +123,7 @@ export default function Remitos({ rol }) {
           {pendientes > 0 && ` · ${numero(pendientes)} sin confirmar`}
         </span>
         <div className="resumen-acciones">
+          <BotonExportar nombre="remitos" columnas={COLUMNAS_EXPORTAR} filas={filtrados} />
           {(q || activos > 0) && (
             <button className="enlace" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button>
           )}
@@ -123,7 +142,9 @@ export default function Remitos({ rol }) {
               <th>Estado</th>
               <th className="solo-grande">Emitido</th>
               <th className="solo-grande">Contenido</th>
+              <th className="solo-grande">Ítems</th>
               <th className="solo-grande">Transportista</th>
+              <th className="solo-grande">Cerrado por</th>
             </tr>
           </thead>
           <tbody>
@@ -141,12 +162,14 @@ export default function Remitos({ rol }) {
                 <td><BadgeRemito remito={r} /></td>
                 <td className="solo-grande">{fechaHora(r.created_at)}</td>
                 <td className="solo-grande">{contenido(r)}</td>
+                <td className="solo-grande">{numero(r.items)}</td>
                 <td className="solo-grande">{r.transportista}</td>
+                <td className="solo-grande">{r.cerradoPor || <span className="tenue">—</span>}</td>
               </tr>
             ))}
             {visibles.length === 0 && (
               <tr>
-                <td colSpan="6" className="vacio">
+                <td colSpan="8" className="vacio">
                   {datos.remitos.length === 0 ? "Todavía no hay remitos." : "No hay remitos con esos filtros."}
                 </td>
               </tr>

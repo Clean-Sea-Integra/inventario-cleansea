@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { leerPendientesMantenimiento } from "../../api/inventario";
 import { fecha, normalizar, numero } from "../../lib/formatos";
 import BadgeEstado from "../../components/BadgeEstado";
+import BotonExportar from "../../components/BotonExportar";
 import Filtro from "../../components/Filtro";
 import Paginacion from "../../components/Paginacion";
 import FormMantenimiento from "./FormMantenimiento";
@@ -13,6 +14,24 @@ const VISTAS = [
   { valor: "vencido", texto: "Vencidos" },
   { valor: "proximo", texto: "Próximos 30 días" },
   { valor: "sin_fecha", texto: "Sin fecha" },
+];
+
+const TEXTO_VISTA = { vencido: "Vencido", proximo: "Próximo", sin_fecha: "Sin fecha" };
+
+// Se exporta la vista que se está mirando, con la búsqueda y los filtros de ahora.
+const COLUMNAS_EXPORTAR = [
+  { titulo: "Código", ancho: 14, valor: (e) => e.codigo },
+  { titulo: "Artículo", ancho: 40, valor: (e) => e.articulo },
+  { titulo: "Ubicación", ancho: 22, valor: (e) => e.ubicacion },
+  { titulo: "Lugar", ancho: 20, valor: (e) => e.lugar },
+  { titulo: "Estado", ancho: 18, valor: (e) => e.estado },
+  { titulo: "En tránsito", ancho: 12, valor: (e) => (e.remito_en_transito_id ? "Sí" : "") },
+  { titulo: "Mantenimiento", ancho: 15, valor: (e) => TEXTO_VISTA[e.estado_mant] },
+  { titulo: "Último mantenimiento", ancho: 21, tipo: "fecha", valor: (e) => e.fecha_ult_mant },
+  { titulo: "Próximo mantenimiento", ancho: 22, tipo: "fecha", valor: (e) => e.fecha_prox_mant },
+  // Negativo = ya venció hace esa cantidad de días.
+  { titulo: "Días para vencer", ancho: 17, tipo: "numero", valor: (e) => e.dias },
+  { titulo: "Frecuencia (días)", ancho: 17, tipo: "numero", valor: (e) => e.frecuenciaDias },
 ];
 
 const conId = (lista) => lista.map((x) => ({ valor: x.id, texto: x.nombre }));
@@ -137,9 +156,12 @@ export default function Mantenimiento({ rol }) {
 
       <div className="resumen">
         <span>{numero(deLaVista.length)} {deLaVista.length === 1 ? "equipo" : "equipos"}</span>
-        {(q || activos > 0) && (
-          <button className="enlace" onClick={() => cambiar({ q: "", familia: "", ubicacion: "" })}>Limpiar filtros</button>
-        )}
+        <div className="resumen-acciones">
+          <BotonExportar nombre={`mantenimiento-${vista.replace("_", "-")}`} columnas={COLUMNAS_EXPORTAR} filas={deLaVista} />
+          {(q || activos > 0) && (
+            <button className="enlace" onClick={() => cambiar({ q: "", familia: "", ubicacion: "" })}>Limpiar filtros</button>
+          )}
+        </div>
       </div>
 
       <div className="tabla-marco">
