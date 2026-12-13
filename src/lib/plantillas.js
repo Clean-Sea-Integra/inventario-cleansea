@@ -6,8 +6,8 @@
 // lo que no coincida con estas listas.
 // `clave` es el nombre de la columna que espera la función de importación de la base:
 // la lectura del archivo (al importar) usa estas mismas definiciones.
-import { escribirExcel } from "./excel";
-import { hoy } from "./formatos";
+import { escribirExcel, leerHoja, textoDeCelda } from "./excel";
+import { hoy, normalizar } from "./formatos";
 
 const SI_NO = ["Sí", "No"];
 const FECHA = "Día/mes/año, por ejemplo 31/12/2026.";
@@ -107,6 +107,33 @@ export const PLANTILLAS = {
   },
 };
 
+// Las fechas de mantenimiento no tienen plantilla: se sube la exportación de equipos tal cual.
+// Se leen solo estas tres columnas (el resto se ignora) y, si no hay hoja "Datos", la primera hoja.
+PLANTILLAS.fechas = {
+  nombre: "Fechas de mantenimiento",
+  descripcion: "Completa las fechas vacías de equipos que ya existen. Se sube la exportación de equipos (pantalla Equipos, botón Excel) con las fechas completadas.",
+  sinPlantilla: true,
+  tolerante: true,
+  columnas: [
+    { clave: "codigo", titulo: "Código", obligatoria: true },
+    { clave: "fecha_ult_mant", titulo: "Último mantenimiento", obligatoria: true },
+    { clave: "fecha_prox_mant", titulo: "Próximo mantenimiento", obligatoria: true },
+  ],
+};
+
+// Orden recomendado: cada paso usa lo que cargó el anterior.
+export const ORDEN_IMPORTACION = [
+  { tipo: "ubicaciones", detalle: "las ubicaciones y sus lugares" },
+  { tipo: "catalogo", detalle: "los artículos, con sus familias, subtipos y alias" },
+  { tipo: "equipos", detalle: "los equipos (usan artículos, ubicaciones y lugares)" },
+  { tipo: "stock", detalle: "las líneas de stock (usan artículos, ubicaciones y lugares)" },
+  { tipo: "fechas", detalle: "las fechas de mantenimiento de equipos que ya existen" },
+];
+
+export const MAXIMO_FILAS = 2000;
+
+export class ErrorArchivo extends Error {}
+
 const NEGRITA = { fontWeight: "bold" };
 const OBLIGATORIA = { fontWeight: "bold", backgroundColor: "#C8E0DC" };
 
@@ -167,4 +194,61 @@ export async function descargarPlantilla(tipo, listas) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// Lee el archivo elegido y devuelve las filas listas para la base: [{ fila, <clave>: texto, … }].
+// "fila" es el número de fila en el Excel (la primera de datos es la 2). Las filas vacías se saltean.
+// Falla con ErrorArchivo (con un mensaje para mostrar) si el archivo no se puede usar.
+export async function leerArchivo(archivo, tipo) {
+  const p = PLANTILLAS[tipo];
+  let hoja;
+  try {
+    hoja = await leerHoja(archivo, "Datos");
+  } catch {
+    let primera;
+    try {
+      primera = await leerHoja(archivo);
+    } catch {
+      throw new ErrorArchivo("No se pudo leer el archivo. Tiene que ser un Excel (.xlsx).");
+    }
+    if (!p.tolerante) throw new ErrorArchivo('El archivo no tiene una hoja llamada "Datos". Usá la plantilla.');
+    hoja = primera;
+  }
+
+  const [cabecera = [], ...cuerpo] = hoja;
+  const titulos = cabecera.map((c) => textoDeCelda(c));
+  const normalizados = titulos.map(normalizar);
+  const indice = new Map();
+  for (const c of p.columnas) {
+    const i = normalizados.indexOf(normalizar(c.titulo));
+    if (i >= 0) indice.set(c.clave, i);
+  }
+
+  const faltan = p.columnas.filter((c) => c.obligatoria && !indice.has(c.clave));
+  if (faltan.length > 0) {
+    const s = faltan.length > 1 ? "s" : "";
+    throw new ErrorArchivo(`Falta${s ? "n" : ""} la${s} columna${s} ${faltan.map((c) => c.titulo).join(", ")} en la primera fila.${p.sinPlantilla ? "" : " Usá la plantilla."}`);
+  }
+  const usados = new Set(indice.values());
+  const ajenas = titulos.filter((t, i) => t !== "" && !usados.has(i));
+  if (!p.tolerante && ajenas.length > 0) {
+    throw new ErrorArchivo(`Estas columnas no son de la plantilla: ${ajenas.join(", ")}. Usá la plantilla.`);
+  }
+
+  const filas = [];
+  cuerpo.forEach((celdas, i) => {
+    const fila = { fila: i + 2 };
+    let hayDatos = false;
+    for (const [clave, col] of indice) {
+      fila[clave] = textoDeCelda(celdas[col]);
+      if (fila[clave] !== "") hayDatos = true;
+    }
+    if (hayDatos) filas.push(fila);
+  });
+
+  if (filas.length === 0) throw new ErrorArchivo("El archivo no tiene filas para importar.");
+  if (filas.length > MAXIMO_FILAS) {
+    throw new ErrorArchivo(`El archivo tiene ${filas.length} filas y el máximo es ${MAXIMO_FILAS}: dividilo en partes.`);
+  }
+  return { filas, ignoradas: p.tolerante ? ajenas : [] };
 }
