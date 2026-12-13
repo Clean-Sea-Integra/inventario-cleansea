@@ -5,6 +5,7 @@ import { fecha, normalizar, numero } from "../../lib/formatos";
 import BadgeEstado from "../../components/BadgeEstado";
 import Filtro from "../../components/Filtro";
 import Paginacion from "../../components/Paginacion";
+import BotonExportar from "../../components/BotonExportar";
 import FormEquipo from "./FormEquipo";
 
 const POR_PAGINA = 50;
@@ -30,6 +31,34 @@ function Situacion({ equipo }) {
   if (equipo.activo) return <BadgeEstado estado={equipo.estado} />;
   return <span className="badge badge-rojo">{equipo.tipo_baja === "perdida" ? "Perdido" : "Dado de baja"}</span>;
 }
+
+const situacionTexto = (e) => {
+  if (e.remito_en_transito_id) return "En tránsito";
+  if (e.activo) return "Activo";
+  return e.tipo_baja === "perdida" ? "Perdido" : "Dado de baja";
+};
+
+// Columnas de la exportación. Las fechas de mantenimiento van con el código para poder
+// volver a subir el archivo y completar las que faltan.
+const COLUMNAS_EXPORTAR = [
+  { titulo: "Código", ancho: 14, valor: (e) => e.codigo },
+  { titulo: "Código anterior", ancho: 16, valor: (e) => e.codigo_anterior },
+  { titulo: "Artículo", ancho: 40, valor: (e) => e.articulo },
+  { titulo: "Familia", ancho: 22, valor: (e) => e.familia },
+  { titulo: "Subtipo", ancho: 22, valor: (e) => e.subtipo },
+  { titulo: "Ubicación", ancho: 22, valor: (e) => e.ubicacion },
+  { titulo: "Lugar", ancho: 20, valor: (e) => e.lugar },
+  { titulo: "Estado", ancho: 18, valor: (e) => e.estado },
+  { titulo: "Situación", ancho: 14, valor: situacionTexto },
+  { titulo: "Condición", ancho: 11, valor: (e) => e.condicion },
+  { titulo: "Nº serie", ancho: 18, valor: (e) => e.numero_serie },
+  { titulo: "Metros", ancho: 9, tipo: "numero", valor: (e) => e.metros },
+  { titulo: "Último mantenimiento", ancho: 21, tipo: "fecha", valor: (e) => e.fecha_ult_mant },
+  { titulo: "Próximo mantenimiento", ancho: 22, tipo: "fecha", valor: (e) => e.fecha_prox_mant },
+  { titulo: "Fecha de baja", ancho: 14, valor: (e) => (e.activo ? "" : datosBaja(e).split(" · ")[0]) },
+  { titulo: "Motivo de baja", ancho: 30, valor: (e) => (e.activo ? "" : e.motivo_baja) },
+  { titulo: "Notas", ancho: 40, valor: (e) => e.notas },
+];
 
 const simples = (lista) => lista.map((x) => ({ valor: x, texto: x }));
 const conId = (lista) => lista.map((x) => ({ valor: x.id, texto: x.nombre }));
@@ -145,6 +174,7 @@ export default function Equipos({ rol }) {
       <div className="resumen">
         <span>{numero(filtrados.length)} {filtrados.length === 1 ? "equipo" : "equipos"}</span>
         <div className="resumen-acciones">
+          <BotonExportar nombre="equipos" columnas={COLUMNAS_EXPORTAR} filas={filtrados} />
           {(q || activos > 0) && (
             <button className="enlace" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button>
           )}

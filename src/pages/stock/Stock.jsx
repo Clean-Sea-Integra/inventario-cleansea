@@ -3,12 +3,33 @@ import { useSearchParams } from "react-router-dom";
 import { leerStock } from "../../api/inventario";
 import { normalizar, numero } from "../../lib/formatos";
 import Filtro from "../../components/Filtro";
+import BotonExportar from "../../components/BotonExportar";
 import AccionStock from "./AccionStock";
 import FormIngreso from "./FormIngreso";
 import HistorialStock from "./HistorialStock";
 
 const FILTROS = ["familia", "subtipo", "ubicacion"];
 const conId = (lista) => lista.map((x) => ({ valor: x.id, texto: x.nombre }));
+
+// Columnas de la exportación: las mismas dos vistas de la pantalla.
+const EXPORTAR_DETALLE = [
+  { titulo: "Artículo", ancho: 40, valor: (l) => l.articulo },
+  { titulo: "Familia", ancho: 22, valor: (l) => l.familia },
+  { titulo: "Ubicación", ancho: 22, valor: (l) => l.ubicacion },
+  { titulo: "Lugar", ancho: 20, valor: (l) => l.lugar },
+  { titulo: "Cantidad", ancho: 11, tipo: "numero", valor: (l) => l.cantidad },
+  { titulo: "Unidad", ancho: 9, valor: (l) => l.unidad },
+  { titulo: "Mínimo", ancho: 10, tipo: "numero", valor: (l) => l.minimo },
+  { titulo: "Notas", ancho: 40, valor: (l) => l.notas },
+];
+const EXPORTAR_TOTAL = [
+  { titulo: "Artículo", ancho: 40, valor: (t) => t.articulo },
+  { titulo: "Familia", ancho: 22, valor: (t) => t.familia },
+  { titulo: "Unidad", ancho: 9, valor: (t) => t.unidad },
+  { titulo: "Ubicaciones", ancho: 13, tipo: "numero", valor: (t) => t.ubicaciones.size },
+  { titulo: "Total", ancho: 11, tipo: "numero", valor: (t) => t.cantidad },
+  { titulo: "En tránsito", ancho: 13, tipo: "numero", valor: (t) => t.transito },
+];
 
 // Suma por artículo (nunca entre artículos distintos: tienen distintas
 // unidades). Lo que está en tránsito va aparte, sin sumarse al total. Un
@@ -212,6 +233,8 @@ export default function Stock({ rol }) {
             Limpiar filtros
           </button>
         )}
+        <BotonExportar nombre={porTotal ? "stock-total" : "stock"}
+          columnas={porTotal ? EXPORTAR_TOTAL : EXPORTAR_DETALLE} filas={porTotal ? totales : filtradas} />
         <div className="vistas">
           <button className={`page-btn ${porTotal ? "" : "activa"}`} aria-pressed={!porTotal}
             onClick={() => cambiar({ vista: "" })}>Detalle</button>
