@@ -1,7 +1,9 @@
 import { NavLink, Outlet } from "react-router-dom";
 
 // Pantallas de /admin. Para sumar una, agregar una entrada acá y su ruta en App.jsx.
+// Orden final: Usuarios, Ubicaciones y lugares, Artículos, Familias y subtipos, Historial, Importar (siempre al final).
 const SECCIONES = [
+  { a: "/admin/usuarios", texto: "Usuarios" },
   { a: "/admin/importar", texto: "Importar" },
 ];
 
