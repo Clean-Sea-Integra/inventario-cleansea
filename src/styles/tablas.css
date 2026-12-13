@@ -260,3 +260,6 @@
 @media (max-width: 768px) {
   .tablero-seccion { padding: 14px 12px 0; }
 }
+.perdidas-mes { margin-bottom: 12px; }
+.perdidas-mes h3 { font-size: 12px; font-weight: 700; margin: 10px 0 6px; }
+.tabla .motivo { overflow-wrap: anywhere; }

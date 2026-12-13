@@ -2,7 +2,7 @@ import { supabase } from "../lib/supabase";
 import { leerTodo } from "./inventario";
 
 // Un remito pendiente está atrasado si lleva más de estos días sin cerrarse.
-const DIAS_ATRASO = 7;
+export const DIAS_ATRASO = 7;
 const DIA = 24 * 60 * 60 * 1000;
 
 const COLUMNAS = "id, numero, origen_id, destino_id, transportista, estado, created_at";
