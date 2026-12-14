@@ -18,19 +18,26 @@ function avisoFechas(equipo, tipo, dia) {
     return `Las fechas no cambian: ya hay un preventivo posterior (${fecha(equipo.fecha_ult_mant)}).`;
   }
   const proximo = sumarDias(dia, equipo.frecuenciaDias);
+  if (dia < hoy() && equipo.fecha_prox_mant > proximo) {
+    return `Próximo mantenimiento: ${fecha(proximo)}, salvo que el ${fecha(equipo.fecha_prox_mant)} se haya fijado a mano después de ese día: en ese caso, queda como está.`;
+  }
   return `Próximo mantenimiento: ${fecha(proximo)}${proximo < hoy() ? " (ya vencido)" : ""}.`;
 }
 
-function avisoEstado(actual, resultado) {
+function avisoEstado(actual, resultado, dia) {
   let nuevo = actual;
   if (resultado === "Requiere reparación") nuevo = "En reparación";
   else if (resultado === "Fuera de servicio") nuevo = "Fuera de servicio";
   else if (actual === "En reparación" || actual === "Fuera de servicio") nuevo = "Disponible";
-  return nuevo === actual ? `El estado queda en ${actual}.` : `El estado pasa de ${actual} a ${nuevo}.`;
+  if (nuevo === actual) return `El estado queda en ${actual}.`;
+  if (resultado === "OK" && dia < hoy()) {
+    return `El estado pasa de ${actual} a ${nuevo}, salvo que haya cambiado después de ese día: en ese caso, queda en ${actual}.`;
+  }
+  return `El estado pasa de ${actual} a ${nuevo}.`;
 }
 
 // `equipo` necesita: id, codigo, articulo, estado, llevaMantenimiento,
-// frecuenciaDias y fecha_ult_mant.
+// frecuenciaDias, fecha_ult_mant y fecha_prox_mant.
 export default function FormMantenimiento({ equipo, onCerrar, onHecho }) {
   const [valores, setValores] = useState({
     fecha: hoy(),
@@ -116,7 +123,7 @@ export default function FormMantenimiento({ equipo, onCerrar, onHecho }) {
         </label>
         {fechaValida && valores.tipo && valores.resultado && (
           <p className="dialogo-nota" role="status">
-            {avisoFechas(equipo, valores.tipo, valores.fecha)} {avisoEstado(equipo.estado, valores.resultado)}
+            {avisoFechas(equipo, valores.tipo, valores.fecha)} {avisoEstado(equipo.estado, valores.resultado, valores.fecha)}
           </p>
         )}
         {error && <p className="dialogo-error" role="alert">{error}</p>}

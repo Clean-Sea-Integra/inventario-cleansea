@@ -266,7 +266,7 @@ function Perdidas({ meses }) {
     <section className="tablero-seccion">
       <h2>Pérdidas por mes y motivo</h2>
       <p className="tablero-nota">
-        Los motivos se juntan sin distinguir mayúsculas ni espacios de más. La cantidad de stock suma unidades
+        Los motivos se juntan sin distinguir mayúsculas, acentos ni espacios de más. La cantidad de stock suma unidades
         de medida distintas; "Movimientos" cuenta cada pérdida registrada.
       </p>
       {meses.length === 0
