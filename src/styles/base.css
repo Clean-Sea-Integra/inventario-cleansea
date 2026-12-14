@@ -1,0 +1,70 @@
+/* Estética Clean Sea: colores, tipografías y header común */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&family=Saira:wght@400;600&display=swap');
+
+:root {
+  --navy:    #0B1E1C;
+  --teal:    #1A7A6E;
+  --teal2:   #22998A;
+  --blue:    #235C96;
+  --bg:      #F0F6F5;
+  --surface: #FFFFFF;
+  --border:  #C8E0DC;
+  --text:    #0B1E1C;
+  --muted:   #5A8A83;
+  --sans: 'Montserrat', sans-serif;
+  --mono: 'DM Mono', monospace;
+  /* Solo para la barra de arriba: el azul y la letra de HSQE y el portal */
+  --azul-barra: #1C3666;
+  --barra: 'Saira', 'Arial Narrow', Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* Barra de arriba: calcada de la de HSQE y el portal (56 px, 52 en celular) */
+.portalbar { position: sticky; top: 0; z-index: 10; height: 56px; padding: 0 18px; gap: 16px; display: flex; align-items: center; justify-content: space-between; background: var(--azul-barra); color: #fff; font-family: var(--barra); }
+.portalbar-izq { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.portalbar-isotipo { height: 32px; width: auto; display: block; flex-shrink: 0; }
+.portalbar-marca { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.portalbar-modulo { font-weight: 400; color: rgba(255,255,255,.7); }
+.portalbar-der { display: flex; align-items: center; gap: 12px; white-space: nowrap; flex-shrink: 0; }
+.portalbar-sep { width: 1px; height: 24px; background: rgba(255,255,255,.2); }
+.portalbar-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 4px; background: rgba(255,255,255,.15); font-size: 11px; font-weight: 600; }
+.portalbar-usuario { font-size: 13px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.portalbar-link { font-size: 13px; font-weight: 600; color: #fff; text-decoration: none; }
+.portalbar-link:hover { text-decoration: underline; }
+.portalbar-boton { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.portalbar-boton:hover { background: rgba(255,255,255,.2); }
+.btn { margin-top: 16px; padding: 9px 20px; background: var(--teal); color: #fff; border: none; border-radius: 8px; font-family: var(--sans); font-size: 12px; font-weight: 700; cursor: pointer; }
+
+.aviso { max-width: 480px; margin: 48px auto; padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; text-align: center; }
+.aviso p { margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+/* Cambiar contraseña: en un cuadro o, si la actual es temporal, como pantalla obligatoria */
+.clave input[type="password"] { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font-family: var(--sans); font-size: 16px; color: var(--text); }
+main.dialogo { margin: 48px auto; background: var(--surface); }
+main.dialogo h1 { font-size: 18px; margin-bottom: 12px; }
+.solo-angosto { display: none; }
+.hero-sesion { margin-top: 4px; font-size: 12px; color: rgba(255,255,255,.65); overflow-wrap: anywhere; }
+/* En pantallas medianas no entran el nombre y los botones: el nombre queda en el encabezado de abajo. */
+@media (max-width: 820px) { .portalbar-usuario { display: none; } .portalbar-izq { flex-shrink: 0; white-space: nowrap; } }
+
+@media (max-width: 600px) {
+  .portalbar { height: 52px; padding: 0 12px; gap: 8px; }
+  .portalbar-izq { gap: 8px; }
+  .portalbar-isotipo { height: 28px; }
+  .portalbar-marca { font-size: 13px; }
+  .portalbar-der { gap: 8px; }
+  .portalbar-sep, .portalbar-usuario, .solo-ancho { display: none; }
+  .portalbar-link { font-size: 12px; }
+  .portalbar-boton { font-size: 12px; padding: 5px 8px; }
+  .solo-angosto { display: inline; }
+  .aviso { margin: 24px 12px; }
+  main.dialogo { margin: 24px auto; }
+}
+
+/* A qué base está conectada la app (solo en la computadora de desarrollo) */
+.franja-entorno { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 100; padding: 4px 16px; border-radius: 8px 8px 0 0; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
+.franja-entorno.pruebas { background: #8A5A00; }
+.franja-entorno.real { background: #B3261E; }
+@media print { .franja-entorno { display: none; } }

@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Claves locales (el repo es público)
+.env
+
+# Se genera con npm run sql:pruebas
+supabase/pruebas/completo.sql
