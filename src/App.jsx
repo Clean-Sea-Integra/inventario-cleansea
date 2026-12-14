@@ -24,6 +24,25 @@ const Importar = lazy(() => import("./pages/importar/Importar"));
 
 const PORTAL_URL = "https://integra.terra-mare.com.ar";
 
+// Qué puede hacer cada rol, para que quien no tiene botones sepa por qué.
+const ROLES = {
+  admin: "administrador",
+  operador: "operador: carga y mueve equipos y stock",
+  receptor: "receptor: confirma remitos",
+  consulta: "consulta: solo lectura",
+};
+
+// Título de la pestaña según la pantalla.
+const TITULOS = { equipos: "Equipos", stock: "Stock", remitos: "Remitos", mantenimiento: "Mantenimiento", admin: "Admin" };
+function tituloDe(pathname, hayPerfil) {
+  const [pantalla, detalle] = pathname.split("/").filter(Boolean);
+  if (pantalla === "confirmar") return "Enlace del sistema anterior · Inventario · Clean Sea";
+  const nombre = pantalla ? TITULOS[pantalla] ?? "Inventario" : "Tablero";
+  const base = "Inventario · Clean Sea";
+  if (!hayPerfil) return base;
+  return detalle && pantalla !== "admin" ? `${decodeURIComponent(detalle)} · ${nombre} · ${base}` : `${nombre} · ${base}`;
+}
+
 // Iniciales para el cuadrito de la barra: las de las dos primeras palabras del nombre, o la del mail.
 function iniciales(texto) {
   const palabras = texto.split(/[\s@._-]+/).filter(Boolean);
@@ -126,7 +145,21 @@ export default function App() {
 
   useEffect(() => { revisar.current?.(15000); }, [pathname]);
 
+  const conPerfil = Boolean(sesion) && lectura?.userId === userId && Boolean(lectura.perfil);
+  useEffect(() => {
+    document.title = sesion ? tituloDe(pathname, conPerfil) : "Ingresar · Inventario Clean Sea";
+  }, [pathname, sesion, conPerfil]);
+
   if (sesion === undefined) return <Cargando />;
+  // Los enlaces de confirmación del sistema anterior: se explica en vez de caer en Equipos sin motivo.
+  if (pathname.startsWith("/confirmar/")) {
+    return (
+      <Aviso titulo="Este enlace es del sistema anterior">
+        <p>Los remitos ya no se confirman con ese enlace. Entrá al inventario, abrí Remitos y confirmá la recepción desde ahí.</p>
+        <a className="btn" href="/" style={{ display: "inline-block", textDecoration: "none", color: "#fff" }}>Ir al inventario</a>
+      </Aviso>
+    );
+  }
   if (!sesion) return <Login vencida={vencida} />;
 
   const lista = lectura?.userId === userId && lectura.intento === intento;
@@ -150,6 +183,7 @@ export default function App() {
     contenido = (
       <Aviso titulo="Sin acceso">
         <p>Tu cuenta no tiene permiso para el inventario. Pedile acceso al administrador.</p>
+        <p>Entraste con <strong>{sesion.user.email}</strong>.</p>
       </Aviso>
     );
   } else {
@@ -157,6 +191,7 @@ export default function App() {
       <>
         <div className="hero">
           <div className="hero-eyebrow">Sistema de inventario</div>
+          <div className="hero-sesion">{nombreUsuario} · {ROLES[perfil.rol] ?? perfil.rol}</div>
           <h1 className="hero-title">Equipamiento <span>operativo</span></h1>
           <nav className="tabs">
             <NavLink to="/" end className="tab-btn">Tablero</NavLink>

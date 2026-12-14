@@ -266,7 +266,7 @@ function Perdidas({ meses }) {
       <h2>Pérdidas por mes y motivo</h2>
       <p className="tablero-nota">
         Los motivos se juntan sin distinguir mayúsculas, acentos ni espacios de más. La cantidad de stock suma unidades
-        de medida distintas; "Movimientos" cuenta cada pérdida registrada.
+        de medida distintas; "Movimientos" cuenta cada pérdida registrada; "Recuperados" son equipos perdidos que se revivieron después.
       </p>
       {meses.length === 0
         ? <div className="tabla-marco"><p className="sin-resultados">Todavía no se registraron pérdidas.</p></div>
@@ -279,6 +279,7 @@ function Perdidas({ meses }) {
                   <tr>
                     <th>Motivo</th>
                     <th className="derecha">Equipos</th>
+                    <th className="derecha">Recuperados</th>
                     <th className="derecha">Stock (cantidad)</th>
                     <th className="derecha">Movimientos</th>
                   </tr>
@@ -288,6 +289,7 @@ function Perdidas({ meses }) {
                     <tr key={f.motivo}>
                       <td className="motivo">{f.motivo}</td>
                       <td className="derecha">{numero(f.equipos)}</td>
+                      <td className="derecha">{numero(f.equipos_recuperados)}</td>
                       <td className="derecha">{numero(f.cantidad_stock)}</td>
                       <td className="derecha">{numero(f.movimientos)}</td>
                     </tr>

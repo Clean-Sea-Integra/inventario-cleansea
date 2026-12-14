@@ -211,7 +211,7 @@ export default function Stock({ rol }) {
     <main className="pie">
       <div className="barra">
         <input className="buscador" type="search" value={q} onChange={(e) => cambiar({ q: e.target.value })}
-          placeholder="Buscar artículo o lugar" aria-label="Buscar stock" />
+          placeholder="Buscar por artículo, alias, lugar o notas" aria-label="Buscar stock" />
         <button className="page-btn ver-filtros" onClick={() => setVerFiltros(!verFiltros)} aria-expanded={verFiltros}>
           Filtros{activos > 0 ? ` (${activos})` : ""}
         </button>
@@ -250,7 +250,11 @@ export default function Stock({ rol }) {
         {porTotal
           ? <Totales totales={totales} haciaUbicacion={Boolean(f.ubicacion)} />
           : <Detalle lineas={filtradas} onOperar={puedeOperar ? setOperando : null} onHistorial={setHistorial} />}
-        {cuantos === 0 && <p className="sin-resultados">No hay stock con esos filtros.</p>}
+        {cuantos === 0 && (
+          <p className="sin-resultados">
+            {!q.trim() && !f.familia && !f.subtipo && !f.ubicacion ? "Todavía no hay stock cargado." : "No hay stock con esos filtros."}
+          </p>
+        )}
       </div>
 
       {historial && <HistorialStock linea={historial} onCerrar={() => setHistorial(null)} />}

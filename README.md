@@ -1,16 +1,33 @@
-# React + Vite
+# Inventario Clean Sea
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Módulo de inventario de equipos de respuesta a derrames de Clean Sea, parte de la plataforma Integra.
+Controla equipos (con código CS-XXX-NNNN), stock, remitos entre ubicaciones, mantenimiento e historial de movimientos.
 
-Currently, two official plugins are available:
+Hecho con React + Vite, Supabase (base, login y permisos) y Vercel (publicación).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Cómo correrlo
 
-## React Compiler
+```
+npm install
+npm run dev        # contra la base de pruebas (usa .env.local)
+npm run dev:real   # contra la base real (usa .env.real.local)
+npm run build      # genera la carpeta dist
+npm run lint
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Variables de entorno
 
-## Expanding the ESLint configuration
+Van en `.env.local` / `.env.real.local` (no se suben al repositorio) o en la configuración de Vercel:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `VITE_SUPABASE_URL`: dirección del proyecto de Supabase.
+- `VITE_SUPABASE_ANON_KEY`: clave pública (anon) del proyecto. Nunca la de servicio.
+- `VITE_ENTORNO`: `pruebas` o `real`; muestra una franja de aviso. Vacía en la app publicada.
+
+## Base de datos
+
+Todos los cambios están como archivos numerados en `supabase/migrations/`, con comentarios en castellano.
+La app no escribe directo en las tablas: llama a funciones del servidor que validan permisos y registran el movimiento.
+
+## Enlaces del sistema anterior
+
+Los enlaces `/confirmar/<token>` de la versión anterior ya no funcionan; la app muestra un aviso que lleva al inventario.

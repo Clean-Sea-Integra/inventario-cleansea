@@ -48,7 +48,7 @@ export async function leerTablero() {
     leerTodo("inv_kpi_stock_en_transito",
       "articulo_id, articulo_nombre, unidad_medida, destino_id, destino_codigo, destino_nombre, cantidad, remitos",
       (consulta) => consulta, "articulo_nombre"),
-    leerTodo("inv_kpi_perdidas_mensual", "mes, motivo, equipos, cantidad_stock, movimientos",
+    leerTodo("inv_kpi_perdidas_mensual", "mes, motivo, equipos, equipos_recuperados, cantidad_stock, movimientos",
       (consulta) => consulta, "mes"),
     leerSinMovimiento(),
   ]);

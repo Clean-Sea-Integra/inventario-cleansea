@@ -45,6 +45,9 @@ body { font-family: var(--sans); background: var(--bg); color: var(--text); min-
 main.dialogo { margin: 48px auto; background: var(--surface); }
 main.dialogo h1 { font-size: 18px; margin-bottom: 12px; }
 .solo-angosto { display: none; }
+.hero-sesion { margin-top: 4px; font-size: 12px; color: rgba(255,255,255,.65); overflow-wrap: anywhere; }
+/* En pantallas medianas no entran el nombre y los botones: el nombre queda en el encabezado de abajo. */
+@media (max-width: 820px) { .portalbar-usuario { display: none; } .portalbar-izq { flex-shrink: 0; white-space: nowrap; } }
 
 @media (max-width: 600px) {
   .portalbar { height: 52px; padding: 0 12px; gap: 8px; }

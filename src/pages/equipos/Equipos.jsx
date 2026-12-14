@@ -10,6 +10,8 @@ import FormEquipo from "./FormEquipo";
 
 const POR_PAGINA = 50;
 const ESTADOS = ["Disponible", "En uso", "En reparación", "Fuera de servicio"];
+// "En tránsito" no es un estado: se calcula por el remito. Como en el Tablero, un equipo en tránsito cuenta solo ahí.
+const EN_TRANSITO = "En tránsito";
 const CONDICIONES = ["Nuevo", "Usado"];
 const FILTROS = ["situacion", "familia", "subtipo", "ubicacion", "estado", "condicion", "vencido"];
 // Sin elegir nada se ven los activos.
@@ -113,7 +115,10 @@ export default function Equipos({ rol }) {
       && (!params.get("familia") || e.familiaId === params.get("familia"))
       && (!params.get("subtipo") || e.subtipoId === params.get("subtipo"))
       && (!params.get("ubicacion") || e.ubicacion_id === params.get("ubicacion"))
-      && (!params.get("estado") || e.estado === params.get("estado"))
+      && (!params.get("estado")
+        || (params.get("estado") === EN_TRANSITO
+          ? Boolean(e.remito_en_transito_id)
+          : e.estado === params.get("estado") && !e.remito_en_transito_id))
       && (!params.get("condicion") || e.condicion === params.get("condicion"))
       && (!params.get("vencido") || e.vencido));
   }, [datos, q, params]);
@@ -145,7 +150,7 @@ export default function Equipos({ rol }) {
     <main>
       <div className="barra">
         <input className="buscador" type="search" value={q} onChange={(e) => cambiar({ q: e.target.value })}
-          placeholder="Buscar código o artículo" aria-label="Buscar equipos" />
+          placeholder="Buscar por código, artículo, alias, serie o notas" aria-label="Buscar equipos" />
         <button className="page-btn ver-filtros" onClick={() => setVerFiltros(!verFiltros)} aria-expanded={verFiltros}>
           Filtros{activos > 0 ? ` (${activos})` : ""}
         </button>
@@ -159,7 +164,7 @@ export default function Equipos({ rol }) {
             onChange={(v) => cambiar({ subtipo: v })} />
           <Filtro todos="Todas las ubicaciones" valor={f.ubicacion} opciones={conId(datos.ubicaciones)}
             onChange={(v) => cambiar({ ubicacion: v })} />
-          <Filtro todos="Todos los estados" valor={f.estado} opciones={simples(ESTADOS)}
+          <Filtro todos="Todos los estados" valor={f.estado} opciones={simples([...ESTADOS, EN_TRANSITO])}
             onChange={(v) => cambiar({ estado: v })} />
           <Filtro todos="Nuevo y usado" valor={f.condicion} opciones={simples(CONDICIONES)}
             onChange={(v) => cambiar({ condicion: v })} />
@@ -225,7 +230,9 @@ export default function Equipos({ rol }) {
               </tr>
             ))}
             {visibles.length === 0 && (
-              <tr><td colSpan="10" className="vacio">No hay equipos con esos filtros.</td></tr>
+              <tr><td colSpan="10" className="vacio">
+                {activos === 0 && !q.trim() ? "Todavía no hay equipos cargados." : "No hay equipos con esos filtros."}
+              </td></tr>
             )}
           </tbody>
         </table>
