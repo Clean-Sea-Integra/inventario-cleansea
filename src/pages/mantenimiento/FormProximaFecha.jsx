@@ -13,13 +13,15 @@ export default function FormProximaFecha({ equipo, onCerrar, onHecho }) {
   const [observaciones, setObservaciones] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
+  // No se sabe si se guardó: repetir podría cargarlo dos veces.
+  const [incierto, setIncierto] = useState(false);
 
   // Vaciar el campo no quita la fecha: para eso está la casilla.
   const faltaDato = !quitar && (dia === "" || dia === actual);
 
   async function confirmar(ev) {
     ev.preventDefault();
-    if (faltaDato || guardando) return;
+    if (faltaDato || guardando || incierto) return;
     setGuardando(true);
     setError(null);
     try {
@@ -27,7 +29,9 @@ export default function FormProximaFecha({ equipo, onCerrar, onHecho }) {
       onHecho();
     } catch (e) {
       // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.
-      setError(["P0001", "42501"].includes(e.code)
+      const rechazo = ["P0001", "42501"].includes(e.code);
+      setIncierto(!rechazo);
+      setError(rechazo
         ? e.message
         : "No se pudo confirmar si se guardó. Cerrá este cuadro y revisá el historial antes de repetir.");
       setGuardando(false);
@@ -68,7 +72,7 @@ export default function FormProximaFecha({ equipo, onCerrar, onHecho }) {
           <button type="button" className="page-btn" onClick={error ? onHecho : onCerrar} disabled={guardando}>
             Cancelar
           </button>
-          <button type="submit" className="btn" disabled={faltaDato || guardando}>
+          <button type="submit" className="btn" disabled={faltaDato || guardando || incierto}>
             {guardando ? "Guardando…" : "Guardar"}
           </button>
         </div>

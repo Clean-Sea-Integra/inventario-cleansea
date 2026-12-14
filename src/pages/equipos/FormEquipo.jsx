@@ -40,6 +40,8 @@ export default function FormEquipo({ equipo, onCerrar, onHecho, onFallo }) {
   const [intento, setIntento] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
+  // No se sabe si se guardó: repetir podría cargarlo dos veces.
+  const [incierto, setIncierto] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -66,7 +68,7 @@ export default function FormEquipo({ equipo, onCerrar, onHecho, onFallo }) {
 
   async function guardar(ev) {
     ev.preventDefault();
-    if (falta || sinCambios || guardando) return;
+    if (falta || sinCambios || guardando || incierto) return;
     setGuardando(true);
     setError(null);
     try {
@@ -80,7 +82,9 @@ export default function FormEquipo({ equipo, onCerrar, onHecho, onFallo }) {
       }
     } catch (e) {
       // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.
-      setError(["P0001", "42501"].includes(e.code)
+      const rechazo = ["P0001", "42501"].includes(e.code);
+      setIncierto(!rechazo);
+      setError(rechazo
         ? e.message
         : `No se pudo confirmar si se guardó. Cerrá este cuadro y revisá ${alta ? "la tabla" : "el historial"} antes de repetir.`);
       setGuardando(false);
@@ -177,7 +181,7 @@ export default function FormEquipo({ equipo, onCerrar, onHecho, onFallo }) {
         {error && <p className="dialogo-error" role="alert">{error}</p>}
         <div className="dialogo-botones">
           <button type="button" className="page-btn" onClick={cerrar} disabled={guardando}>Cancelar</button>
-          <button type="submit" className="btn" disabled={falta || sinCambios || guardando}>
+          <button type="submit" className="btn" disabled={falta || sinCambios || guardando || incierto}>
             {guardando ? "Guardando…" : alta ? "Crear equipo" : "Guardar cambios"}
           </button>
         </div>
