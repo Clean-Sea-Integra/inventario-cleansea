@@ -1,7 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
+import { BASE_PUBLICADA } from './basePublicada'
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+// La app publicada usa siempre su base; en la computadora de desarrollo la eligen los archivos .env.
+const PUBLICADA = import.meta.env.PROD
+const SUPABASE_URL = PUBLICADA ? BASE_PUBLICADA.url : import.meta.env.VITE_SUPABASE_URL
+const SUPABASE_ANON_KEY = PUBLICADA ? BASE_PUBLICADA.clave : import.meta.env.VITE_SUPABASE_ANON_KEY
 
 // Se avisa cuando la base rechaza algo por permisos: puede que el rol haya cambiado con la app abierta.
 export const SIN_PERMISO = 'inv:sin-permiso'
@@ -17,4 +20,4 @@ export const supabase = SUPABASE_URL && SUPABASE_ANON_KEY
   : null
 
 // 'pruebas' o 'real' en la computadora de desarrollo; vacío en la app publicada.
-export const ENTORNO = import.meta.env.VITE_ENTORNO
+export const ENTORNO = PUBLICADA ? '' : import.meta.env.VITE_ENTORNO
