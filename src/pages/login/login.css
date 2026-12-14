@@ -31,7 +31,9 @@
 
 @media (max-width: 768px) {
   .ls { flex-direction: column; }
-  .lleft { padding: 48px 32px; border-right: none; border-bottom: 1px solid rgba(26,122,110,.2); }
+  .lleft { padding: 24px 32px; border-right: none; border-bottom: 1px solid rgba(26,122,110,.2); }
+  /* La imagen trae mucho margen transparente: en el celular se achica para que el formulario quede a la vista. */
+  .lintegraImg { height: 170px; margin: -28px 0; }
   .lright { width: 100%; padding: 32px 24px 56px; }
 }
 @media (max-width: 414px) { .lcard { width: min(332px, 80vw); } }

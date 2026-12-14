@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { SIN_PERMISO } from "./lib/supabase";
 import { escucharSesion, leerPerfil, salir, tieneClaveTemporal } from "./api/sesion";
@@ -9,16 +9,18 @@ import Equipos from "./pages/equipos/Equipos";
 import Ficha from "./pages/equipos/Ficha";
 import Stock from "./pages/stock/Stock";
 import Remitos from "./pages/remitos/Remitos";
-import Remito from "./pages/remitos/Remito";
-import FormRemito from "./pages/remitos/FormRemito";
 import Mantenimiento from "./pages/mantenimiento/Mantenimiento";
-import Admin from "./pages/admin/Admin";
-import Usuarios from "./pages/admin/Usuarios";
-import Ubicaciones from "./pages/admin/Ubicaciones";
-import Articulos from "./pages/admin/Articulos";
-import Familias from "./pages/admin/Familias";
-import Historial from "./pages/admin/Historial";
-import Importar from "./pages/importar/Importar";
+
+// Lo que usan pocas personas o pocas veces se descarga recién al entrar, para que la primera carga pese menos.
+const Remito = lazy(() => import("./pages/remitos/Remito"));
+const FormRemito = lazy(() => import("./pages/remitos/FormRemito"));
+const Admin = lazy(() => import("./pages/admin/Admin"));
+const Usuarios = lazy(() => import("./pages/admin/Usuarios"));
+const Ubicaciones = lazy(() => import("./pages/admin/Ubicaciones"));
+const Articulos = lazy(() => import("./pages/admin/Articulos"));
+const Familias = lazy(() => import("./pages/admin/Familias"));
+const Historial = lazy(() => import("./pages/admin/Historial"));
+const Importar = lazy(() => import("./pages/importar/Importar"));
 
 const PORTAL_URL = "https://integra.terra-mare.com.ar";
 
@@ -165,6 +167,7 @@ export default function App() {
             {perfil.rol === "admin" && <NavLink to="/admin" className="tab-btn">Admin</NavLink>}
           </nav>
         </div>
+        <Suspense fallback={<Cargando />}>
         <Routes>
           <Route path="/" element={<Tablero />} />
           <Route path="/equipos" element={<Equipos rol={perfil.rol} />} />
@@ -191,6 +194,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/equipos" replace />} />
         </Routes>
+        </Suspense>
       </>
     );
   }
