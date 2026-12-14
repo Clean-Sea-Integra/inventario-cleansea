@@ -255,7 +255,7 @@ LO ÚNICO PARA CAMBIAR es el mail que dice PONER-EL-MAIL-ACA.` : `
 No hay nada para cambiar: la cuenta ya quedó elegida en la parte 1.`}`),
     primera ? `create temp table pase_mails (orden int, era text, mail text) on commit drop;
 insert into pase_mails values
-${cuentas.map((c, k) => `  (${k + 1}, ${c.nombre}, 'PONER-EL-MAIL-ACA')`).join(',\n')};
+${cuentas.map((c, k) => `  (${k + 1}, 'cuenta ${k + 1}', 'PONER-EL-MAIL-ACA')`).join(',\n')};
 
 do $$
 declare
@@ -414,4 +414,6 @@ for (const [nombre, sql] of archivos) {
 }
 copyFileSync(join(raiz, 'docs', 'pase-a-integra.md'), join(destino, 'GUIA.md'))
 console.log(`GUIA.md\n\n${destino}\nCopia del ${fecha}: ${totales.get('inv_equipos')} equipos, ${totales.get('inv_movimientos')} movimientos, ${cuentas.length} cuenta(s) en el historial.`)
+// Solo en pantalla: los archivos del paquete no llevan nombres de personas.
+cuentas.forEach((c, k) => console.log(`cuenta ${k + 1}: ${c.nombre}`))
 if (copiaVieja) console.log('\nOJO: la copia es anterior a las últimas migraciones. Sirve para ensayar; para el pase hay que correr una copia nueva.')
