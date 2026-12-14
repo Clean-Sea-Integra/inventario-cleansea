@@ -109,6 +109,8 @@ export async function leerArticulos() {
       equipos: equiposActivos.get(a.id) ?? 0,
       lineas: lineasConCantidad.get(a.id) ?? 0,
       conStock: (equiposDe.get(a.id) ?? 0) + (lineasDe.get(a.id) ?? 0) > 0,
+      // Con algún equipo (aunque esté de baja), la familia no se puede cambiar: sus códigos llevan el prefijo.
+      conEquipos: (equiposDe.get(a.id) ?? 0) > 0,
     })),
   };
 }

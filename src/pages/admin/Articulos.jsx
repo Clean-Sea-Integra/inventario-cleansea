@@ -119,6 +119,8 @@ function FormArticulo({ articulo, articulos, familias, subtipos, onCerrar, onHec
 
   // Con equipos o stock, el control y la unidad no se pueden cambiar.
   const bloqueado = !nuevo && articulo.conStock;
+  // Con equipos, tampoco la familia: los códigos de los equipos llevan su prefijo y no cambian.
+  const familiaFija = !nuevo && articulo.conEquipos;
   const dias = /^\d{1,5}$/.test(frecuencia.trim()) ? Number(frecuencia) : null;
   const frecuenciaMala = lleva && (dias === null || dias === 0);
 
@@ -178,12 +180,17 @@ function FormArticulo({ articulo, articulos, familias, subtipos, onCerrar, onHec
         {choque && <p className="dialogo-error">{choque}</p>}
         <label>
           Familia
-          <select value={familiaId} required
+          <select value={familiaId} required disabled={familiaFija}
             onChange={(ev) => { setFamiliaId(ev.target.value); setSubtipoId(""); }}>
             <option value="">Elegir…</option>
             {familiasOfrecidas.map((f) => <option key={f.id} value={f.id}>{f.nombre}{f.activo ? "" : " (inactiva)"}</option>)}
           </select>
         </label>
+        {familiaFija && (
+          <p className="dialogo-nota">
+            La familia no se puede cambiar: el artículo ya tiene equipos y sus códigos llevan el prefijo de la familia, que es permanente.
+          </p>
+        )}
         <label>
           Subtipo (opcional)
           <select value={subtipoId} disabled={!familiaId} onChange={(ev) => setSubtipoId(ev.target.value)}>
