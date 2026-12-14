@@ -133,7 +133,7 @@ export default function Mantenimiento({ rol }) {
     <main>
       <div className="barra">
         <input className="buscador" type="search" value={q} onChange={(e) => cambiar({ q: e.target.value })}
-          placeholder="Buscar por código, artículo, alias, serie o notas" aria-label="Buscar equipos" />
+          placeholder="Buscar por código, artículo o alias" aria-label="Buscar equipos" />
         <button className="page-btn ver-filtros" onClick={() => setVerFiltros(!verFiltros)} aria-expanded={verFiltros}>
           Filtros{activos > 0 ? ` (${activos})` : ""}
         </button>

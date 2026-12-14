@@ -34,13 +34,21 @@ const ROLES = {
 
 // Título de la pestaña según la pantalla.
 const TITULOS = { equipos: "Equipos", stock: "Stock", remitos: "Remitos", mantenimiento: "Mantenimiento", admin: "Admin" };
+// Una dirección mal escrita (por ejemplo, "/equipos/%") no se puede decodificar: va tal cual.
+function legible(texto) {
+  try {
+    return decodeURIComponent(texto);
+  } catch {
+    return texto;
+  }
+}
 function tituloDe(pathname, hayPerfil) {
   const [pantalla, detalle] = pathname.split("/").filter(Boolean);
   if (pantalla === "confirmar") return "Enlace del sistema anterior · Inventario · Clean Sea";
   const nombre = pantalla ? TITULOS[pantalla] ?? "Inventario" : "Tablero";
   const base = "Inventario · Clean Sea";
   if (!hayPerfil) return base;
-  return detalle && pantalla !== "admin" ? `${decodeURIComponent(detalle)} · ${nombre} · ${base}` : `${nombre} · ${base}`;
+  return detalle && pantalla !== "admin" ? `${legible(detalle)} · ${nombre} · ${base}` : `${nombre} · ${base}`;
 }
 
 // Iniciales para el cuadrito de la barra: las de las dos primeras palabras del nombre, o la del mail.

@@ -97,15 +97,13 @@ export default function Historial() {
     // Se parte de lo que hay en la dirección en este momento, no de lo que había al dibujar: si no, escribir en el
     // buscador y elegir un filtro enseguida hace que el buscador pise el filtro. (La forma con función de
     // setParams no sirve: también usa lo del último dibujo.)
-    {
-      const nuevos = new URLSearchParams(window.location.search);
-      for (const [k, v] of Object.entries(cambios)) {
-        if (v) nuevos.set(k, v);
-        else nuevos.delete(k);
-      }
-      if (!("pagina" in cambios)) nuevos.delete("pagina");
-      setParams(nuevos, { replace: true });
+    const nuevos = new URLSearchParams(window.location.search);
+    for (const [k, v] of Object.entries(cambios)) {
+      if (v) nuevos.set(k, v);
+      else nuevos.delete(k);
     }
+    if (!("pagina" in cambios)) nuevos.delete("pagina");
+    setParams(nuevos, { replace: true });
   }
 
   useEffect(() => {
