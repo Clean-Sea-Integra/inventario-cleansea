@@ -24,8 +24,20 @@ const TIPOS = {
 };
 const CLAVES = ["desde", "hasta", "tipo", "ubicacion", "usuario", "q"];
 
-// "articulo_id" → "artículo"-ish: nombre del campo sin el _id ni los guiones bajos.
+// "fecha_ult_mant" → "fecha ult mant": nombre del campo sin el _id ni los guiones bajos.
 const campo = (clave) => clave.replace(/_id$/, "").replace(/_/g, " ");
+
+const valorCambio = (v) => (v === null || v === undefined || v === "" ? "—" : String(v));
+
+// Qué cambió, con los valores cuando se entienden. Las claves que terminan en _id guardan identificadores
+// internos: de esas solo se dice el nombre del campo. Lo que no es un antes y después (el lugar de una
+// línea de stock) no es un cambio y no se lista.
+function detalleDeCambios(cambios) {
+  const partes = Object.entries(cambios)
+    .filter(([, v]) => v && typeof v === "object" && ("antes" in v || "despues" in v))
+    .map(([k, v]) => (k.endsWith("_id") ? campo(k) : `${campo(k)} (${valorCambio(v.antes)} → ${valorCambio(v.despues)})`));
+  return partes.length ? `Cambió: ${partes.join(", ")}` : "";
+}
 
 // Una fila del movimiento con los nombres ya resueltos (para la tabla y para exportar).
 function armar(m, ubicaciones, personas) {
@@ -35,7 +47,7 @@ function armar(m, ubicaciones, personas) {
     : ubi(m.ubicacion_id);
   const detalle = [
     m.estado_anterior || m.estado_nuevo ? `${m.estado_anterior ?? "—"} → ${m.estado_nuevo ?? "—"}` : "",
-    m.cambios ? `Cambió: ${Object.keys(m.cambios).map(campo).join(", ")}` : "",
+    m.cambios ? detalleDeCambios(m.cambios) : "",
     m.motivo ? `Motivo: ${m.motivo}` : "",
   ].filter(Boolean).join(" · ");
   return {
@@ -74,15 +86,26 @@ export default function Historial() {
   const numeroPagina = Math.max(1, Number(params.get("pagina")) || 1);
   // La búsqueda de texto se aplica al dejar de escribir; las demás, al instante.
   const [texto, setTexto] = useState(f.q);
+  // Si la búsqueda cambia desde afuera (por ejemplo, al tocar "Historial" en el menú), el cuadro la sigue.
+  const [qPrevia, setQPrevia] = useState(f.q);
+  if (f.q !== qPrevia) {
+    setQPrevia(f.q);
+    if (texto.trim() !== f.q) setTexto(f.q);
+  }
 
   function cambiar(cambios) {
-    const nuevos = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(cambios)) {
-      if (v) nuevos.set(k, v);
-      else nuevos.delete(k);
+    // Se parte de lo que hay en la dirección en este momento, no de lo que había al dibujar: si no, escribir en el
+    // buscador y elegir un filtro enseguida hace que el buscador pise el filtro. (La forma con función de
+    // setParams no sirve: también usa lo del último dibujo.)
+    {
+      const nuevos = new URLSearchParams(window.location.search);
+      for (const [k, v] of Object.entries(cambios)) {
+        if (v) nuevos.set(k, v);
+        else nuevos.delete(k);
+      }
+      if (!("pagina" in cambios)) nuevos.delete("pagina");
+      setParams(nuevos, { replace: true });
     }
-    if (!("pagina" in cambios)) nuevos.delete("pagina");
-    setParams(nuevos, { replace: true });
   }
 
   useEffect(() => {
@@ -201,6 +224,11 @@ export default function Historial() {
                     ? <Link className="codigo" to={`/equipos/${m.equipo_codigo}`}>{m.equipo_codigo}</Link>
                     : null}
                   <div className="tenue">{m.articulo_nombre}</div>
+                  <div className="solo-chico">
+                    {[m.dondeTexto, m.quien].filter(Boolean).join(" · ")}
+                    {m.detalle && <div>{m.detalle}</div>}
+                    {m.remito_numero && <div>Remito {m.remito_numero}</div>}
+                  </div>
                 </td>
                 <td className="solo-grande">{m.dondeTexto || <span className="tenue">—</span>}</td>
                 <td className="derecha">

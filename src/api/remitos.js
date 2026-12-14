@@ -11,9 +11,16 @@ const COLUMNAS = "id, numero, origen_id, destino_id, transportista, estado, crea
 const porId = (filas) => new Map(filas.map((f) => [f.id, f]));
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 
+// Días corridos entre el día de emisión y hoy, en hora argentina: el mismo criterio que el Tablero (la base
+// cuenta fechas, no horas), para que un remito no diga 7 días en un lado y 8 en el otro.
+const diaArgentino = (fecha) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(fecha);
+export function diasDesde(emitido) {
+  return Math.round((Date.parse(diaArgentino(new Date())) - Date.parse(diaArgentino(new Date(emitido)))) / DIA);
+}
+
 function antiguedad({ estado, created_at }) {
-  const pasado = Date.now() - new Date(created_at).getTime();
-  return { dias: Math.floor(pasado / DIA), atrasado: estado === "Emitido" && pasado > DIAS_ATRASO * DIA };
+  const dias = diasDesde(created_at);
+  return { dias, atrasado: estado === "Emitido" && dias > DIAS_ATRASO };
 }
 
 // Primero los pendientes, del más viejo al más nuevo; después el resto, del

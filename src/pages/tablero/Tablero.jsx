@@ -164,11 +164,10 @@ function StockBajo({ lineas, lineasConMinimo }) {
   );
 }
 
-const DIA_MS = 24 * 60 * 60 * 1000;
 const dias = (n) => (n === 1 ? "1 día" : `${numero(n)} días`);
 
 // Mismo criterio que la lista de remitos: más de 7 días corridos desde la emisión.
-const atrasado = (r) => Date.now() - new Date(r.emitido_el).getTime() > DIAS_ATRASO * DIA_MS;
+const atrasado = (r) => r.dias_pendiente > DIAS_ATRASO;
 
 function RemitosPendientes({ remitos }) {
   const navegar = useNavigate();

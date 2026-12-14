@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { normalizar } from "../lib/formatos";
 import { leerTodo } from "./inventario";
 
 // Funciones de /admin (migración 14). Solo un admin puede llamarlas; la base lo verifica.
@@ -171,8 +172,31 @@ const inicioDeDia = (dia, sumar = 0) => {
 // Texto entre comillas para un filtro de PostgREST (admite comas y paréntesis); sin comodines propios.
 const comodin = (texto) => `"*${texto.replace(/[%*]/g, "").replace(/[\\"]/g, "\\$&")}*"`;
 
+// La búsqueda de artículos no distingue mayúsculas ni acentos: se buscan primero los artículos (por nombre y alias,
+// como en los formularios) y después se filtra el historial por su id. El catálogo se guarda un minuto.
+const MAX_IDS_BUSQUEDA = 80;
+let catalogoBusqueda = { en: 0, datos: null };
+
+async function articulosQueCoinciden(q) {
+  if (!catalogoBusqueda.datos || Date.now() - catalogoBusqueda.en > 60000) {
+    const [catalogo, alias] = await Promise.all([
+      leerTodo("inv_catalogo", "id, nombre"),
+      leerTodo("inv_alias", "articulo_id, alias"),
+    ]);
+    const deCada = new Map();
+    for (const a of alias) deCada.set(a.articulo_id, [...(deCada.get(a.articulo_id) ?? []), a.alias]);
+    catalogoBusqueda = {
+      en: Date.now(),
+      datos: catalogo.map((a) => ({ id: a.id, texto: normalizar([a.nombre, ...(deCada.get(a.id) ?? [])].join(" ")) })),
+    };
+  }
+  const palabras = normalizar(q).split(" ").filter(Boolean);
+  return catalogoBusqueda.datos.filter((a) => palabras.every((p) => a.texto.includes(p))).map((a) => a.id);
+}
+
 // f: { desde, hasta (AAAA-MM-DD), tipo, ubicacion (id), usuario (id), q (código de equipo o artículo) }
-function filtrarHistorial(consulta, f) {
+// `ids`: los artículos que coinciden con q (ver articulosQueCoinciden).
+function filtrarHistorial(consulta, f, ids) {
   const desde = f.desde ? inicioDeDia(f.desde) : null;
   const hasta = f.hasta ? inicioDeDia(f.hasta, 1) : null;
   if (desde) consulta = consulta.gte("created_at", desde);
@@ -184,7 +208,13 @@ function filtrarHistorial(consulta, f) {
     consulta = consulta.or(`ubicacion_id.eq.${f.ubicacion},origen_id.eq.${f.ubicacion},destino_id.eq.${f.ubicacion}`);
   }
   const q = (f.q ?? "").trim();
-  if (q) consulta = consulta.or(`equipo_codigo.ilike.${comodin(q)},articulo_nombre.ilike.${comodin(q)}`);
+  if (q) {
+    // Con demasiados artículos la dirección sería muy larga: se busca por el nombre, como antes.
+    const porArticulo = ids.length > 0 && ids.length <= MAX_IDS_BUSQUEDA
+      ? `articulo_id.in.(${ids.join(",")})`
+      : `articulo_nombre.ilike.${comodin(q)}`;
+    consulta = consulta.or(`equipo_codigo.ilike.${comodin(q)},${porArticulo}`);
+  }
   return consulta;
 }
 
@@ -194,8 +224,9 @@ const ordenar = (consulta) =>
 // Una página (desde 1). Devuelve { filas, total }.
 export async function leerMovimientos(f, pagina) {
   const desde = (pagina - 1) * POR_PAGINA_HISTORIAL;
+  const ids = f.q?.trim() ? await articulosQueCoinciden(f.q) : [];
   const { data, error, count } = await ordenar(
-    filtrarHistorial(supabase.from("inv_historial").select(COLUMNAS_HISTORIAL, { count: "exact" }), f),
+    filtrarHistorial(supabase.from("inv_historial").select(COLUMNAS_HISTORIAL, { count: "exact" }), f, ids),
   ).range(desde, desde + POR_PAGINA_HISTORIAL - 1);
   if (error) throw error;
   return { filas: data, total: count };
@@ -204,9 +235,10 @@ export async function leerMovimientos(f, pagina) {
 // Todo lo filtrado (hasta LIMITE_EXPORTAR), para exportar.
 export async function leerMovimientosParaExportar(f) {
   const filas = [];
+  const ids = f.q?.trim() ? await articulosQueCoinciden(f.q) : [];
   while (filas.length < LIMITE_EXPORTAR) {
     const { data, error } = await ordenar(
-      filtrarHistorial(supabase.from("inv_historial").select(COLUMNAS_HISTORIAL), f),
+      filtrarHistorial(supabase.from("inv_historial").select(COLUMNAS_HISTORIAL), f, ids),
     ).range(filas.length, filas.length + 999);
     if (error) throw error;
     filas.push(...data);
