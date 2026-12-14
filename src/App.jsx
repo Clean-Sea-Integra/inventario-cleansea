@@ -15,6 +15,7 @@ import Admin from "./pages/admin/Admin";
 import Usuarios from "./pages/admin/Usuarios";
 import Ubicaciones from "./pages/admin/Ubicaciones";
 import Articulos from "./pages/admin/Articulos";
+import Familias from "./pages/admin/Familias";
 import Importar from "./pages/importar/Importar";
 
 const PORTAL_URL = "https://clean-sea-portal.vercel.app";
@@ -110,6 +111,7 @@ export default function App() {
             <Route path="usuarios" element={<Usuarios />} />
             <Route path="ubicaciones" element={<Ubicaciones />} />
             <Route path="articulos" element={<Articulos />} />
+            <Route path="familias" element={<Familias />} />
             <Route path="importar" element={<Importar />} />
           </Route>
           <Route path="*" element={<Navigate to="/equipos" replace />} />

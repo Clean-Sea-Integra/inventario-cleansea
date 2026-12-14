@@ -82,7 +82,7 @@ export async function leerArticulos() {
   const [catalogo, familias, subtipos, alias, equipos, stock] = await Promise.all([
     leerTodo("inv_catalogo", "id, nombre, familia_id, subtipo_id, fabricante, modelo, capacidad, unidad_medida, control, "
       + "lleva_mantenimiento, frecuencia_mant_dias, activo, actualizado_en"),
-    leerTodo("inv_familias", "id, nombre, activo"),
+    leerTodo("inv_familias", "id, nombre, prefijo, activo"),
     leerTodo("inv_subtipos", "id, familia_id, nombre, activo"),
     leerTodo("inv_alias", "id, articulo_id, alias"),
     leerTodo("inv_equipos", "id, articulo_id, activo"),
@@ -111,6 +111,8 @@ export async function leerArticulos() {
       conStock: (equiposDe.get(a.id) ?? 0) + (lineasDe.get(a.id) ?? 0) > 0,
       // Con algún equipo (aunque esté de baja), la familia no se puede cambiar: sus códigos llevan el prefijo.
       conEquipos: (equiposDe.get(a.id) ?? 0) > 0,
+      // Todos los equipos del artículo, también los dados de baja (para bloquear el prefijo de la familia).
+      equiposTotal: equiposDe.get(a.id) ?? 0,
     })),
   };
 }
@@ -130,4 +132,18 @@ export async function agregarAlias(articuloId, alias) {
 export async function quitarAlias(aliasId) {
   const { error } = await supabase.rpc("inv_admin_alias_quitar", { p_alias_id: aliasId });
   if (error) throw error;
+}
+
+// id vacío (null) = alta. `cambios` lleva solo los campos que se cargan o cambian.
+export async function guardarFamilia(id, cambios) {
+  const { data, error } = await supabase.rpc("inv_admin_familia_guardar", { p_id: id, p_cambios: cambios });
+  if (error) throw error;
+  return data;
+}
+
+// En el alta lleva familia_id; después, solo nombre y activo.
+export async function guardarSubtipo(id, cambios) {
+  const { data, error } = await supabase.rpc("inv_admin_subtipo_guardar", { p_id: id, p_cambios: cambios });
+  if (error) throw error;
+  return data;
 }
