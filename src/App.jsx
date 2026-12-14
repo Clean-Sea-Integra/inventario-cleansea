@@ -28,6 +28,20 @@ function iniciales(texto) {
   return palabras.slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
 }
 
+// "Cargando…" que, si tarda, avisa que puede faltar la conexión.
+function Cargando() {
+  const [tarda, setTarda] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setTarda(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <Aviso titulo="Cargando…">
+      {tarda && <p>Está tardando más de lo normal. Revisá tu conexión: si no se arregla solo, recargá la página.</p>}
+    </Aviso>
+  );
+}
+
 function Aviso({ titulo, children }) {
   return (
     <main className="aviso">
@@ -110,7 +124,7 @@ export default function App() {
 
   useEffect(() => { revisar.current?.(15000); }, [pathname]);
 
-  if (sesion === undefined) return <Aviso titulo="Cargando…" />;
+  if (sesion === undefined) return <Cargando />;
   if (!sesion) return <Login vencida={vencida} />;
 
   const lista = lectura?.userId === userId && lectura.intento === intento;
@@ -122,7 +136,7 @@ export default function App() {
   if (claveTemporal) {
     contenido = <CambiarClave email={sesion.user.email} obligatorio />;
   } else if (!lista) {
-    contenido = <Aviso titulo="Cargando…" />;
+    contenido = <Cargando />;
   } else if (lectura.error) {
     contenido = (
       <Aviso titulo="No se pudo cargar tu perfil">

@@ -24,6 +24,7 @@ export async function guardarPerfil(userId, cambios) {
 export function mensajeDeError(e) {
   if (e?.code === "42501") return "Solo un admin puede hacer esto.";
   if (e?.code === "P0001" && e.message) return e.message;
+  if (e?.status === 401 || e?.code === "PGRST301") return "Tu sesión venció. Recargá la página e ingresá de nuevo.";
   return "No se pudo guardar. Verificá tu conexión e intentá de nuevo.";
 }
 
@@ -159,8 +160,10 @@ const COLUMNAS_HISTORIAL = "id, created_at, creado_por, tipo, equipo_codigo, art
   + "origen_id, destino_id, ubicacion_id, estado_anterior, estado_nuevo, cambios, motivo, observaciones, remito_numero";
 
 // Medianoche local de un día "AAAA-MM-DD", en el formato que entiende la base.
+// Un año fuera de 2000 a 2100 (por ejemplo, de 5 cifras) no es una fecha de este historial: se ignora.
 const inicioDeDia = (dia, sumar = 0) => {
   const d = new Date(`${dia}T00:00:00`);
+  if (!/^\d{4}-/.test(dia) || Number.isNaN(d.getTime()) || d.getFullYear() < 2000 || d.getFullYear() > 2100) return null;
   d.setDate(d.getDate() + sumar);
   return d.toISOString();
 };
@@ -170,8 +173,10 @@ const comodin = (texto) => `"*${texto.replace(/[%*]/g, "").replace(/[\\"]/g, "\\
 
 // f: { desde, hasta (AAAA-MM-DD), tipo, ubicacion (id), usuario (id), q (código de equipo o artículo) }
 function filtrarHistorial(consulta, f) {
-  if (f.desde) consulta = consulta.gte("created_at", inicioDeDia(f.desde));
-  if (f.hasta) consulta = consulta.lt("created_at", inicioDeDia(f.hasta, 1));
+  const desde = f.desde ? inicioDeDia(f.desde) : null;
+  const hasta = f.hasta ? inicioDeDia(f.hasta, 1) : null;
+  if (desde) consulta = consulta.gte("created_at", desde);
+  if (hasta) consulta = consulta.lt("created_at", hasta);
   if (f.tipo) consulta = consulta.eq("tipo", f.tipo);
   if (f.usuario) consulta = consulta.eq("creado_por", f.usuario);
   // Una ubicación vale como lugar del equipo, origen o destino del movimiento.

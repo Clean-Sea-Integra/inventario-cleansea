@@ -26,7 +26,10 @@ function mensajeDeError(e) {
   if (e instanceof ErrorArchivo) return e.message;
   if (e?.code === "42501") return "Solo un admin puede importar.";
   // Los errores que lanza la base ya vienen en castellano; los de conexión, no.
-  if (e?.code && e?.message) return e.message;
+  if (e?.code === "P0001" && e.message) return e.message;
+  if (e?.code === "57014" || /timeout|timed out/i.test(e?.message ?? "")) {
+    return "La base tardó demasiado en responder. Probá con menos filas o intentá de nuevo en unos minutos.";
+  }
   return "No se pudo completar la operación. Verificá tu conexión e intentá de nuevo.";
 }
 
@@ -81,6 +84,8 @@ export default function Importar() {
   async function elegirArchivo(evento) {
     const archivo = evento.target.files[0];
     if (!archivo) return;
+    // Se vacía el campo: así se puede volver a elegir el mismo archivo después de corregirlo.
+    evento.target.value = "";
     setNombreArchivo(archivo.name);
     setError("");
     setResumen(null);

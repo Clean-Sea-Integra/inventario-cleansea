@@ -6,7 +6,7 @@
 // lo que no coincida con estas listas.
 // `clave` es el nombre de la columna que espera la función de importación de la base:
 // la lectura del archivo (al importar) usa estas mismas definiciones.
-import { escribirExcel, leerHoja, textoDeCelda } from "./excel";
+import { escribirExcel, esFallaDeCarga, leerHoja, textoDeCelda } from "./excel";
 import { hoy, normalizar } from "./formatos";
 
 const SI_NO = ["Sí", "No"];
@@ -133,6 +133,7 @@ export const ORDEN_IMPORTACION = [
 export const MAXIMO_FILAS = 2000;
 
 export class ErrorArchivo extends Error {}
+const MENSAJE_RECARGAR = "No se pudo cargar el lector de Excel: puede haber una versión nueva de la app. Recargá la página e intentá de nuevo."
 
 const NEGRITA = { fontWeight: "bold" };
 const OBLIGATORIA = { fontWeight: "bold", backgroundColor: "#C8E0DC" };
@@ -204,11 +205,13 @@ export async function leerArchivo(archivo, tipo) {
   let hoja;
   try {
     hoja = await leerHoja(archivo, "Datos");
-  } catch {
+  } catch (falla) {
+    if (esFallaDeCarga(falla)) throw new ErrorArchivo(MENSAJE_RECARGAR);
     let primera;
     try {
       primera = await leerHoja(archivo);
-    } catch {
+    } catch (falla2) {
+      if (esFallaDeCarga(falla2)) throw new ErrorArchivo(MENSAJE_RECARGAR);
       throw new ErrorArchivo("No se pudo leer el archivo. Tiene que ser un Excel (.xlsx).");
     }
     if (!p.tolerante) throw new ErrorArchivo('El archivo no tiene una hoja llamada "Datos". Usá la plantilla.');

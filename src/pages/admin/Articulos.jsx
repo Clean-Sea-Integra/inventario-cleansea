@@ -49,13 +49,17 @@ function Alias({ articulo, articulos, onCambio }) {
   async function ejecutar(accion) {
     setOcupado(true);
     setError("");
+    let guardado = false;
     try {
       await accion();
+      guardado = true;
       await onCambio();
       return true;
     } catch (e) {
-      setError(mensajeDeError(e));
-      return false;
+      setError(guardado
+        ? "Se guardó, pero no se pudo actualizar la lista. Recargá la página para verlo."
+        : mensajeDeError(e));
+      return guardado;
     } finally {
       setOcupado(false);
     }

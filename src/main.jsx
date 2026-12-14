@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import ErrorGeneral from "./components/ErrorGeneral";
 import { ENTORNO, supabase } from "./lib/supabase";
 import "./styles/base.css";
 import "./styles/tablas.css";
@@ -12,9 +13,11 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     {FRANJAS[ENTORNO] && <div className={`franja-entorno ${ENTORNO}`}>{FRANJAS[ENTORNO]}</div>}
     {supabase ? (
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <ErrorGeneral>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </ErrorGeneral>
     ) : (
       <main className="aviso">
         <h1>Falta configurar la conexión</h1>

@@ -14,6 +14,9 @@ export async function ingresar(email, password) {
   if (error.code === "email_not_confirmed") {
     return "La cuenta todavía no está confirmada. Avisale al administrador.";
   }
+  if (error.code === "over_request_rate_limit" || error.status === 429) {
+    return "Demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.";
+  }
   return "No se pudo ingresar. Verificá tu red e intentá nuevamente.";
 }
 

@@ -2,6 +2,11 @@
 // (importar / exportar), para que no pesen en el resto de la app.
 // No importar 'read-excel-file' ni 'write-excel-file' desde ningún otro lado.
 
+// Una pestaña abierta antes de una publicación nueva ya no encuentra los archivos de la app: no es un
+// problema del archivo del usuario, y lo que corresponde es recargar.
+export const esFallaDeCarga = (e) =>
+  /dynamically imported module|Importing a module script failed/i.test(String(e?.message ?? e));
+
 export async function leerHoja(archivo, hoja) {
   const { readSheet } = await import("read-excel-file/browser");
   return hoja ? readSheet(archivo, hoja) : readSheet(archivo);
