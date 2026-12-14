@@ -54,7 +54,7 @@ export default function App() {
   useEffect(() => {
     if (!userId) return;
     let vigente = true;
-    leerPerfil(userId)
+    leerPerfil()
       .then((perfil) => vigente && setLectura({ userId, intento, perfil }))
       .catch(() => vigente && setLectura({ userId, intento, error: true }));
     return () => { vigente = false; };

@@ -10,6 +10,8 @@ const ROLES = [
   { valor: "admin", texto: "Admin", ayuda: "todo, incluido /admin" },
 ];
 const textoRol = (rol) => ROLES.find((r) => r.valor === rol)?.texto ?? rol;
+// Un admin de Integra sin perfil acá entra igual, solo a mirar: la base lo manda con rol y sin perfil.
+const esAdminIntegra = (u) => !u.tiene_perfil && Boolean(u.rol);
 
 // Alta del perfil de una cuenta sin perfil, o edición de uno existente.
 function FormPerfil({ usuario, onCerrar, onHecho }) {
@@ -98,7 +100,7 @@ export default function Usuarios() {
   }
   if (!usuarios) return <main className="aviso"><h1>Cargando usuarios…</h1></main>;
 
-  const sinPerfil = usuarios.filter((u) => !u.tiene_perfil).length;
+  const sinPerfil = usuarios.filter((u) => !u.tiene_perfil && !esAdminIntegra(u)).length;
   const nombreDe = (id) => usuarios.find((u) => u.user_id === id)?.nombre ?? "otra cuenta";
 
   return (
@@ -106,8 +108,10 @@ export default function Usuarios() {
       <section className="ficha-seccion">
         <h2>Usuarios</h2>
         <p>
-          Las cuentas se crean en el panel de Supabase (Authentication → Users). Una cuenta nueva no puede entrar
-          hasta que le des un perfil acá.
+          Acá se da el rol. En Integra, las cuentas y el módulo Inventario se dan en la plataforma; mientras el
+          inventario use su propia base, las cuentas se crean en el panel de Supabase (Authentication → Users).
+          Una cuenta nueva no puede entrar hasta que le des un perfil acá, salvo los admin de Integra, que entran
+          solo a mirar.
         </p>
         {sinPerfil > 0 && (
           <p className="dialogo-nota">
@@ -133,11 +137,14 @@ export default function Usuarios() {
               <tr key={u.user_id}>
                 <td className="cuenta">{u.email}</td>
                 <td>{u.tiene_perfil ? u.nombre : <span className="tenue">—</span>}</td>
-                <td>{u.tiene_perfil ? textoRol(u.rol) : <span className="tenue">—</span>}</td>
                 <td>
-                  {!u.tiene_perfil
+                  {u.rol ? textoRol(u.rol) : <span className="tenue">—</span>}
+                  {esAdminIntegra(u) && <span className="tenue"> (admin de Integra)</span>}
+                </td>
+                <td>
+                  {!u.tiene_perfil && !esAdminIntegra(u)
                     ? <span className="badge badge-amarillo">Sin perfil</span>
-                    : <span className={`badge ${u.activo ? "badge-verde" : "badge-rojo"}`}>{u.activo ? "Activo" : "Inactivo"}</span>}
+                    : <span className={`badge ${u.activo || esAdminIntegra(u) ? "badge-verde" : "badge-rojo"}`}>{u.activo || esAdminIntegra(u) ? "Activo" : "Inactivo"}</span>}
                 </td>
                 <td className="solo-grande">
                   {u.actualizado_en

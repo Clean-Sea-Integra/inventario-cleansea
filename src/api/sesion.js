@@ -58,13 +58,9 @@ export function salir() {
   return supabase.auth.signOut({ scope: "local" });
 }
 
-// Perfil del usuario logueado. Devuelve null si no tiene.
-export async function leerPerfil(userId) {
-  const { data, error } = await supabase
-    .from("inv_perfiles")
-    .select("nombre, rol")
-    .eq("user_id", userId)
-    .maybeSingle();
+// Nombre y rol con el que entra el usuario logueado. Devuelve null si no tiene acceso.
+export async function leerPerfil() {
+  const { data, error } = await supabase.rpc("inv_mi_perfil").maybeSingle();
   if (error) throw error;
   return data;
 }
