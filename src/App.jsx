@@ -20,7 +20,13 @@ import Familias from "./pages/admin/Familias";
 import Historial from "./pages/admin/Historial";
 import Importar from "./pages/importar/Importar";
 
-const PORTAL_URL = "https://clean-sea-portal.vercel.app";
+const PORTAL_URL = "https://integra.terra-mare.com.ar";
+
+// Iniciales para el cuadrito de la barra: las de las dos primeras palabras del nombre, o la del mail.
+function iniciales(texto) {
+  const palabras = texto.split(/[\s@._-]+/).filter(Boolean);
+  return palabras.slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
+}
 
 function Aviso({ titulo, children }) {
   return (
@@ -66,6 +72,7 @@ export default function App() {
   const lista = lectura?.userId === userId && lectura.intento === intento;
   const perfil = lista ? lectura.perfil : null;
   const claveTemporal = tieneClaveTemporal(sesion);
+  const nombreUsuario = perfil?.nombre ?? sesion.user.email;
 
   let contenido;
   if (claveTemporal) {
@@ -132,24 +139,30 @@ export default function App() {
 
   return (
     <>
-      <header className="header">
-        <div className="header-brand">
-          <img src="/CS.png" alt="Clean Sea" className="header-logo" />
-          <div>
-            <div className="header-main">Clean Sea · Inventario</div>
-            <div className="header-sub">Equipamiento de respuesta a derrames</div>
-          </div>
+      <header className="portalbar">
+        <div className="portalbar-izq">
+          <img src="/integra-isotipo-white.svg" alt="INTEGRA" className="portalbar-isotipo" />
+          <span className="portalbar-marca">Clean Sea <span className="portalbar-modulo">· Inventario</span></span>
         </div>
-        <div className="header-acciones">
-          {perfil && <span className="header-nombre">{perfil.nombre}</span>}
-          <a className="back-btn" href={PORTAL_URL}>← Volver al portal</a>
+        <div className="portalbar-der">
+          <span className="portalbar-sep" />
+          <span className="portalbar-avatar" aria-hidden="true">{iniciales(nombreUsuario)}</span>
+          <span className="portalbar-usuario">{nombreUsuario}</span>
+          <a className="portalbar-link" href={PORTAL_URL} aria-label="Volver al portal">
+            <span className="solo-ancho">Volver al portal</span>
+            <span className="solo-angosto">Portal</span>
+          </a>
           {!claveTemporal && (
-            <button className="back-btn" aria-label="Cambiar contraseña" onClick={() => setCambiandoClave(true)}>
+            <button className="portalbar-boton" aria-label="Cambiar contraseña" onClick={() => setCambiandoClave(true)}>
               <span className="solo-ancho">Cambiar contraseña</span>
               <span className="solo-angosto">Clave</span>
             </button>
           )}
-          <button className="back-btn" onClick={salir}>Salir</button>
+          <span className="portalbar-sep" />
+          <button className="portalbar-boton" aria-label="Cerrar sesión" onClick={salir}>
+            <span className="solo-ancho">Cerrar sesión</span>
+            <span className="solo-angosto">Salir</span>
+          </button>
         </div>
       </header>
       {contenido}

@@ -198,7 +198,7 @@
 @media print {
   @page { margin: 14mm; }
   body { background: #fff; }
-  .header, .hero, .ficha-volver, .ficha-acciones, .dialogo { display: none; }
+  .portalbar, .hero, .ficha-volver, .ficha-acciones, .dialogo { display: none; }
   .en-camino { visibility: hidden; }
   .ficha { max-width: none; padding: 0; }
   .ficha-cabecera, .ficha-seccion { border-radius: 0; padding: 10px 0; margin: 0; border-width: 0 0 1px; }

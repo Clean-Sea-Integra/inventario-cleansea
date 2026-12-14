@@ -1,5 +1,5 @@
 /* Estética Clean Sea: colores, tipografías y header común */
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&family=Saira:wght@400;600&display=swap');
 
 :root {
   --navy:    #0B1E1C;
@@ -13,21 +13,28 @@
   --muted:   #5A8A83;
   --sans: 'Montserrat', sans-serif;
   --mono: 'DM Mono', monospace;
+  /* Solo para la barra de arriba: el azul y la letra de HSQE y el portal */
+  --azul-barra: #1C3666;
+  --barra: 'Saira', 'Arial Narrow', Arial, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
 
-.header { background: var(--navy); height: 64px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; box-shadow: 2px 0 8px rgba(11,30,28,.15); position: sticky; top: 0; z-index: 10; }
-.header-brand { display: flex; align-items: center; gap: 12px; }
-.header-logo { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.2); }
-.header-main { font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 1.5px; text-transform: uppercase; }
-.header-sub { font-size: 9px; color: rgba(255,255,255,.45); font-family: var(--mono); margin-top: 1px; }
-.back-btn { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: rgba(255,255,255,.7); font-size: 10px; font-weight: 600; padding: 5px 12px; border-radius: 6px; text-decoration: none; white-space: nowrap; }
-.back-btn:hover { background: rgba(255,255,255,.2); color: #fff; }
-button.back-btn { font-family: var(--sans); cursor: pointer; }
-.header-acciones { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.header-nombre { font-family: var(--mono); font-size: 11px; color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Barra de arriba: calcada de la de HSQE y el portal (56 px, 52 en celular) */
+.portalbar { position: sticky; top: 0; z-index: 10; height: 56px; padding: 0 18px; gap: 16px; display: flex; align-items: center; justify-content: space-between; background: var(--azul-barra); color: #fff; font-family: var(--barra); }
+.portalbar-izq { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.portalbar-isotipo { height: 32px; width: auto; display: block; flex-shrink: 0; }
+.portalbar-marca { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.portalbar-modulo { font-weight: 400; color: rgba(255,255,255,.7); }
+.portalbar-der { display: flex; align-items: center; gap: 12px; white-space: nowrap; flex-shrink: 0; }
+.portalbar-sep { width: 1px; height: 24px; background: rgba(255,255,255,.2); }
+.portalbar-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 4px; background: rgba(255,255,255,.15); font-size: 11px; font-weight: 600; }
+.portalbar-usuario { font-size: 13px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.portalbar-link { font-size: 13px; font-weight: 600; color: #fff; text-decoration: none; }
+.portalbar-link:hover { text-decoration: underline; }
+.portalbar-boton { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.portalbar-boton:hover { background: rgba(255,255,255,.2); }
 .btn { margin-top: 16px; padding: 9px 20px; background: var(--teal); color: #fff; border: none; border-radius: 8px; font-family: var(--sans); font-size: 12px; font-weight: 700; cursor: pointer; }
 
 .aviso { max-width: 480px; margin: 48px auto; padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; text-align: center; }
@@ -40,15 +47,15 @@ main.dialogo h1 { font-size: 18px; margin-bottom: 12px; }
 .solo-angosto { display: none; }
 
 @media (max-width: 600px) {
-  .header { height: 52px; padding: 0 10px; gap: 8px; }
-  .header-brand { gap: 8px; min-width: 0; }
-  .header-acciones { gap: 6px; flex-shrink: 0; }
-  .back-btn { padding: 5px 8px; }
-  .header-main { font-size: 10px; letter-spacing: .3px; }
-  .header-sub { display: none; }
-  .header-nombre, .solo-ancho { display: none; }
+  .portalbar { height: 52px; padding: 0 12px; gap: 8px; }
+  .portalbar-izq { gap: 8px; }
+  .portalbar-isotipo { height: 28px; }
+  .portalbar-marca { font-size: 13px; }
+  .portalbar-der { gap: 8px; }
+  .portalbar-sep, .portalbar-usuario, .solo-ancho { display: none; }
+  .portalbar-link { font-size: 12px; }
+  .portalbar-boton { font-size: 12px; padding: 5px 8px; }
   .solo-angosto { display: inline; }
-  .header-logo { width: 28px; height: 28px; }
   .aviso { margin: 24px 12px; }
   main.dialogo { margin: 24px auto; }
 }
