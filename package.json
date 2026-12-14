@@ -9,7 +9,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "sql:pruebas": "node scripts/armar_sql_pruebas.mjs"
+    "sql:pruebas": "node scripts/armar_sql_pruebas.mjs",
+    "sql:pase": "node scripts/armar_pase.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.1",
