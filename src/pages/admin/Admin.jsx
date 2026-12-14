@@ -4,6 +4,7 @@ import { NavLink, Outlet } from "react-router-dom";
 // Orden final: Usuarios, Ubicaciones y lugares, Artículos, Familias y subtipos, Historial, Importar (siempre al final).
 const SECCIONES = [
   { a: "/admin/usuarios", texto: "Usuarios" },
+  { a: "/admin/ubicaciones", texto: "Ubicaciones y lugares" },
   { a: "/admin/importar", texto: "Importar" },
 ];
 

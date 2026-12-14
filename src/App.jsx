@@ -13,6 +13,7 @@ import FormRemito from "./pages/remitos/FormRemito";
 import Mantenimiento from "./pages/mantenimiento/Mantenimiento";
 import Admin from "./pages/admin/Admin";
 import Usuarios from "./pages/admin/Usuarios";
+import Ubicaciones from "./pages/admin/Ubicaciones";
 import Importar from "./pages/importar/Importar";
 
 const PORTAL_URL = "https://clean-sea-portal.vercel.app";
@@ -106,6 +107,7 @@ export default function App() {
           <Route path="/admin" element={perfil.rol === "admin" ? <Admin /> : <Navigate to="/equipos" replace />}>
             <Route index element={<Navigate to="usuarios" replace />} />
             <Route path="usuarios" element={<Usuarios />} />
+            <Route path="ubicaciones" element={<Ubicaciones />} />
             <Route path="importar" element={<Importar />} />
           </Route>
           <Route path="*" element={<Navigate to="/equipos" replace />} />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { guardarPerfil, leerUsuarios } from "../../api/admin";
+import { guardarPerfil, leerUsuarios, mensajeDeError } from "../../api/admin";
 import { fechaHora } from "../../lib/formatos";
 import Dialogo from "../../components/Dialogo";
 
@@ -10,13 +10,6 @@ const ROLES = [
   { valor: "admin", texto: "Admin", ayuda: "todo, incluido /admin" },
 ];
 const textoRol = (rol) => ROLES.find((r) => r.valor === rol)?.texto ?? rol;
-
-// Los rechazos de la base (P0001, 42501) ya vienen en castellano; los demás, no.
-function mensajeDeError(e) {
-  if (e?.code === "42501") return "Solo un admin puede hacer esto.";
-  if (e?.code === "P0001" && e.message) return e.message;
-  return "No se pudo guardar. Verificá tu conexión e intentá de nuevo.";
-}
 
 // Alta del perfil de una cuenta sin perfil, o edición de uno existente.
 function FormPerfil({ usuario, onCerrar, onHecho }) {

@@ -218,6 +218,17 @@
 .admin-menu { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1000px; margin: 0 auto; padding: 16px 12px 0; }
 .admin-menu .page-btn { text-decoration: none; }
 .tabla .cuenta { overflow-wrap: anywhere; }
+.tabla .acciones { white-space: nowrap; }
+.tabla .acciones .page-btn + .page-btn { margin-left: 6px; }
+@media (max-width: 640px) {
+  .tabla .acciones { white-space: normal; }
+  .tabla .acciones .page-btn { display: block; width: 100%; margin: 0 0 6px; }
+  .tabla .acciones .page-btn + .page-btn { margin-left: 0; }
+}
+.lugares-fila > td { background: #F7FBFA; }
+.lugares { list-style: none; margin: 4px 0 10px; }
+.lugares li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.lugares .lugar-nombre { flex: 1 1 140px; font-weight: 600; }
 
 /* Importar: lista de plantillas */
 .plantillas { list-style: none; margin-top: 12px; }
