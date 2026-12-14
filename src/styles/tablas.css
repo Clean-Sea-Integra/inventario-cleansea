@@ -285,3 +285,14 @@
 .alias h3 { font-size: 13px; margin-bottom: 4px; }
 .alias-nuevo { display: flex; gap: 8px; margin-top: 8px; }
 .alias-nuevo input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: var(--sans); font-size: 13px; }
+
+/* Admin · historial: filtros de fecha */
+.filtro-fecha { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+.filtro-fecha .filtro { min-width: 140px; }
+.aviso-export { padding: 0 24px 8px; font-size: 12px; }
+a.codigo { color: var(--teal); text-decoration: none; }
+@media (max-width: 640px) {
+  .barra .buscador { flex: 1 1 100%; width: 100%; }
+  .filtro-fecha { flex: 1 1 140px; }
+  .aviso-export { padding: 0 12px 8px; }
+}

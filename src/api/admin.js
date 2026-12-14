@@ -147,3 +147,76 @@ export async function guardarSubtipo(id, cambios) {
   if (error) throw error;
   return data;
 }
+
+// ---------------------------------------------------------------------
+// Historial global (solo lectura): vista inv_historial, filtrada y paginada en la base.
+// ---------------------------------------------------------------------
+export const POR_PAGINA_HISTORIAL = 50;
+// Tope de filas de una exportación (se baja de a 1000).
+export const LIMITE_EXPORTAR = 20000;
+
+const COLUMNAS_HISTORIAL = "id, created_at, creado_por, tipo, equipo_codigo, articulo_nombre, unidad_medida, cantidad, "
+  + "origen_id, destino_id, ubicacion_id, estado_anterior, estado_nuevo, cambios, motivo, observaciones, remito_numero";
+
+// Medianoche local de un día "AAAA-MM-DD", en el formato que entiende la base.
+const inicioDeDia = (dia, sumar = 0) => {
+  const d = new Date(`${dia}T00:00:00`);
+  d.setDate(d.getDate() + sumar);
+  return d.toISOString();
+};
+
+// Texto entre comillas para un filtro de PostgREST (admite comas y paréntesis); sin comodines propios.
+const comodin = (texto) => `"*${texto.replace(/[%*]/g, "").replace(/[\\"]/g, "\\$&")}*"`;
+
+// f: { desde, hasta (AAAA-MM-DD), tipo, ubicacion (id), usuario (id), q (código de equipo o artículo) }
+function filtrarHistorial(consulta, f) {
+  if (f.desde) consulta = consulta.gte("created_at", inicioDeDia(f.desde));
+  if (f.hasta) consulta = consulta.lt("created_at", inicioDeDia(f.hasta, 1));
+  if (f.tipo) consulta = consulta.eq("tipo", f.tipo);
+  if (f.usuario) consulta = consulta.eq("creado_por", f.usuario);
+  // Una ubicación vale como lugar del equipo, origen o destino del movimiento.
+  if (f.ubicacion) {
+    consulta = consulta.or(`ubicacion_id.eq.${f.ubicacion},origen_id.eq.${f.ubicacion},destino_id.eq.${f.ubicacion}`);
+  }
+  const q = (f.q ?? "").trim();
+  if (q) consulta = consulta.or(`equipo_codigo.ilike.${comodin(q)},articulo_nombre.ilike.${comodin(q)}`);
+  return consulta;
+}
+
+const ordenar = (consulta) =>
+  consulta.order("created_at", { ascending: false }).order("id", { ascending: false });
+
+// Una página (desde 1). Devuelve { filas, total }.
+export async function leerMovimientos(f, pagina) {
+  const desde = (pagina - 1) * POR_PAGINA_HISTORIAL;
+  const { data, error, count } = await ordenar(
+    filtrarHistorial(supabase.from("inv_historial").select(COLUMNAS_HISTORIAL, { count: "exact" }), f),
+  ).range(desde, desde + POR_PAGINA_HISTORIAL - 1);
+  if (error) throw error;
+  return { filas: data, total: count };
+}
+
+// Todo lo filtrado (hasta LIMITE_EXPORTAR), para exportar.
+export async function leerMovimientosParaExportar(f) {
+  const filas = [];
+  while (filas.length < LIMITE_EXPORTAR) {
+    const { data, error } = await ordenar(
+      filtrarHistorial(supabase.from("inv_historial").select(COLUMNAS_HISTORIAL), f),
+    ).range(filas.length, filas.length + 999);
+    if (error) throw error;
+    filas.push(...data);
+    if (data.length < 1000) break;
+  }
+  return filas.slice(0, LIMITE_EXPORTAR);
+}
+
+// Ubicaciones y personas para los filtros y para mostrar nombres.
+export async function leerOpcionesHistorial() {
+  const [ubicaciones, personas] = await Promise.all([
+    leerTodo("inv_ubicaciones", "id, nombre"),
+    supabase.rpc("inv_nombres_perfiles"),
+  ]);
+  if (personas.error) throw personas.error;
+  const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
+  return { ubicaciones: ubicaciones.sort(porNombre), personas: [...personas.data].sort(porNombre) };
+}

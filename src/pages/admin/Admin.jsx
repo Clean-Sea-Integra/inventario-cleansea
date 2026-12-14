@@ -7,6 +7,7 @@ const SECCIONES = [
   { a: "/admin/ubicaciones", texto: "Ubicaciones y lugares" },
   { a: "/admin/articulos", texto: "Artículos" },
   { a: "/admin/familias", texto: "Familias y subtipos" },
+  { a: "/admin/historial", texto: "Historial" },
   { a: "/admin/importar", texto: "Importar" },
 ];
 
