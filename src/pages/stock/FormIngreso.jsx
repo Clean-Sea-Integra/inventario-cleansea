@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { claveNueva } from "../../api/guardar";
 import { ingresarStock, leerOpciones } from "../../api/inventario";
 import { avisoCantidad, leerCantidad, numero } from "../../lib/formatos";
 import Dialogo from "../../components/Dialogo";
@@ -9,6 +10,7 @@ const VACIO = { articulo_id: "", ubicacion_id: "", lugar_id: "", cantidad: "", o
 // Ingreso eligiendo artículo, ubicación y lugar: sirve para stock donde todavía
 // no hay línea. `lineas` es para mostrar si ya existe y cómo queda.
 export default function FormIngreso({ lineas, onCerrar, onHecho }) {
+  const [clave] = useState(claveNueva);
   const [valores, setValores] = useState(VACIO);
   const [opciones, setOpciones] = useState(null);
   const [intento, setIntento] = useState(0);
@@ -52,7 +54,7 @@ export default function FormIngreso({ lineas, onCerrar, onHecho }) {
     setError(null);
     try {
       await ingresarStock(
-        valores.articulo_id, valores.ubicacion_id, cantidad, valores.lugar_id || null, valores.observaciones,
+        valores.articulo_id, valores.ubicacion_id, cantidad, valores.lugar_id || null, valores.observaciones, clave,
       );
       onHecho();
     } catch (e) {

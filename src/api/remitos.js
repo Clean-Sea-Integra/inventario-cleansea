@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { guardar } from "./guardar";
 import { leerTodo } from "./inventario";
 
 // Un remito pendiente está atrasado si lleva más de estos días sin cerrarse.
@@ -121,36 +122,29 @@ export async function leerRemito(numero) {
 }
 
 // Devuelve el remito emitido (con su número).
-export async function emitirRemito({ origen, destino, items, transportista, observaciones }) {
-  const { data, error } = await supabase.rpc("inv_remito_emitir", {
+export function emitirRemito({ origen, destino, items, transportista, observaciones }, clave) {
+  return guardar("inv_remito_emitir", {
     p_origen_id: origen,
     p_destino_id: destino,
     p_items: items,
     p_transportista: transportista,
     p_observaciones: observaciones,
-  });
-  if (error) throw error;
-  return data;
+  }, clave);
 }
 
 // Cierre de un remito: la base valida el permiso, mueve y registra.
-async function cerrar(funcion, argumentos) {
-  const { error } = await supabase.rpc(funcion, argumentos);
-  if (error) throw error;
-}
-
 // `recibidos` lleva solo lo que no llegó completo.
-export const confirmarRemito = (id, { recibidos, motivo, lugar, observaciones }) =>
-  cerrar("inv_remito_confirmar", {
+export const confirmarRemito = (id, { recibidos, motivo, lugar, observaciones }, clave) =>
+  guardar("inv_remito_confirmar", {
     p_remito_id: id,
     p_recibidos: recibidos,
     p_motivo: motivo,
     p_lugar_destino_id: lugar,
     p_observaciones: observaciones,
-  });
+  }, clave);
 
-export const rechazarRemito = (id, motivo, observaciones) =>
-  cerrar("inv_remito_rechazar", { p_remito_id: id, p_motivo: motivo, p_observaciones: observaciones });
+export const rechazarRemito = (id, motivo, observaciones, clave) =>
+  guardar("inv_remito_rechazar", { p_remito_id: id, p_motivo: motivo, p_observaciones: observaciones }, clave);
 
-export const anularRemito = (id, motivo, observaciones) =>
-  cerrar("inv_remito_anular", { p_remito_id: id, p_motivo: motivo, p_observaciones: observaciones });
+export const anularRemito = (id, motivo, observaciones, clave) =>
+  guardar("inv_remito_anular", { p_remito_id: id, p_motivo: motivo, p_observaciones: observaciones }, clave);

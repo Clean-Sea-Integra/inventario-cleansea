@@ -1,5 +1,6 @@
 import { supabase } from "../lib/supabase";
 import { normalizar } from "../lib/formatos";
+import { guardar } from "./guardar";
 
 // Supabase entrega como máximo 1000 filas por consulta: se pide en tandas
 // hasta completar el total, para que no falten filas sin avisar.
@@ -338,14 +339,9 @@ export async function leerHistorial(equipoId) {
   }));
 }
 
-// Operaciones de equipos: la base valida el permiso, cambia y registra.
-async function operar(funcion, argumentos) {
-  const { error } = await supabase.rpc(funcion, argumentos);
-  if (error) throw error;
-}
-
-export const registrarMantenimiento = (id, v) =>
-  operar("inv_equipo_registrar_mantenimiento", {
+// Operaciones: la base valida el permiso, cambia y registra. `clave` es la del formulario abierto.
+export const registrarMantenimiento = (id, v, clave) =>
+  guardar("inv_equipo_registrar_mantenimiento", {
     p_equipo_id: id,
     p_fecha: v.fecha,
     p_tipo: v.tipo,
@@ -353,20 +349,20 @@ export const registrarMantenimiento = (id, v) =>
     p_responsable: v.responsable,
     p_resultado: v.resultado,
     p_observaciones: v.observaciones,
-  });
-export const fijarProximoMantenimiento = (id, fecha, observaciones) =>
-  operar("inv_equipo_fijar_prox_mant", { p_equipo_id: id, p_fecha: fecha, p_observaciones: observaciones });
-export const cambiarEstado = (id, estado, observaciones) =>
-  operar("inv_equipo_cambiar_estado", { p_equipo_id: id, p_estado: estado, p_observaciones: observaciones });
+  }, clave);
+export const fijarProximoMantenimiento = (id, fecha, observaciones, clave) =>
+  guardar("inv_equipo_fijar_prox_mant", { p_equipo_id: id, p_fecha: fecha, p_observaciones: observaciones }, clave);
+export const cambiarEstado = (id, estado, observaciones, clave) =>
+  guardar("inv_equipo_cambiar_estado", { p_equipo_id: id, p_estado: estado, p_observaciones: observaciones }, clave);
 
-export const darDeBaja = (id, motivo, observaciones) =>
-  operar("inv_equipo_baja", { p_equipo_id: id, p_motivo: motivo, p_observaciones: observaciones });
+export const darDeBaja = (id, motivo, observaciones, clave) =>
+  guardar("inv_equipo_baja", { p_equipo_id: id, p_motivo: motivo, p_observaciones: observaciones }, clave);
 
-export const registrarPerdida = (id, motivo, observaciones) =>
-  operar("inv_equipo_perdida", { p_equipo_id: id, p_motivo: motivo, p_observaciones: observaciones });
+export const registrarPerdida = (id, motivo, observaciones, clave) =>
+  guardar("inv_equipo_perdida", { p_equipo_id: id, p_motivo: motivo, p_observaciones: observaciones }, clave);
 
-export const revivir = (id, observaciones) =>
-  operar("inv_equipo_revivir", { p_equipo_id: id, p_observaciones: observaciones });
+export const revivir = (id, observaciones, clave) =>
+  guardar("inv_equipo_revivir", { p_equipo_id: id, p_observaciones: observaciones }, clave);
 
 // Lo que ofrecen los formularios de alta e ingreso: artículos (por unidad o
 // por cantidad), ubicaciones y lugares.
@@ -402,8 +398,8 @@ export async function leerOpciones(control = "unidad") {
 }
 
 // Devuelve el equipo creado (con su código).
-export async function altaEquipo(d) {
-  const { data, error } = await supabase.rpc("inv_equipo_alta", {
+export function altaEquipo(d, clave) {
+  return guardar("inv_equipo_alta", {
     p_articulo_id: d.articulo_id,
     p_ubicacion_id: d.ubicacion_id,
     p_condicion: d.condicion,
@@ -414,38 +410,36 @@ export async function altaEquipo(d) {
     p_metros: d.metros,
     p_notas: d.notas,
     p_observaciones: d.observaciones,
-  });
-  if (error) throw error;
-  return data;
+  }, clave);
 }
 
 // `cambios` lleva solo los campos modificados.
-export const editarEquipo = (id, cambios, observaciones) =>
-  operar("inv_equipo_editar", { p_equipo_id: id, p_cambios: cambios, p_observaciones: observaciones });
+export const editarEquipo = (id, cambios, observaciones, clave) =>
+  guardar("inv_equipo_editar", { p_equipo_id: id, p_cambios: cambios, p_observaciones: observaciones }, clave);
 
 // Operaciones de stock sobre una línea existente.
-export const consumirStock = (id, cantidad, motivo, observaciones) =>
-  operar("inv_stock_consumo", { p_stock_id: id, p_cantidad: cantidad, p_motivo: motivo, p_observaciones: observaciones });
+export const consumirStock = (id, cantidad, motivo, observaciones, clave) =>
+  guardar("inv_stock_consumo", { p_stock_id: id, p_cantidad: cantidad, p_motivo: motivo, p_observaciones: observaciones }, clave);
 
-export const perderStock = (id, cantidad, motivo, observaciones) =>
-  operar("inv_stock_perdida", { p_stock_id: id, p_cantidad: cantidad, p_motivo: motivo, p_observaciones: observaciones });
+export const perderStock = (id, cantidad, motivo, observaciones, clave) =>
+  guardar("inv_stock_perdida", { p_stock_id: id, p_cantidad: cantidad, p_motivo: motivo, p_observaciones: observaciones }, clave);
 
-export const ajustarStock = (id, contada, motivo, observaciones) =>
-  operar("inv_stock_ajuste", { p_stock_id: id, p_cantidad_contada: contada, p_motivo: motivo, p_observaciones: observaciones });
+export const ajustarStock = (id, contada, motivo, observaciones, clave) =>
+  guardar("inv_stock_ajuste", { p_stock_id: id, p_cantidad_contada: contada, p_motivo: motivo, p_observaciones: observaciones }, clave);
 
 // Suma a la línea de ese artículo, ubicación y lugar; si no existe, la crea.
-export const ingresarStock = (articuloId, ubicacionId, cantidad, lugarId, observaciones) =>
-  operar("inv_stock_ingreso", {
+export const ingresarStock = (articuloId, ubicacionId, cantidad, lugarId, observaciones, clave) =>
+  guardar("inv_stock_ingreso", {
     p_articulo_id: articuloId,
     p_ubicacion_id: ubicacionId,
     p_cantidad: cantidad,
     p_lugar_id: lugarId,
     p_observaciones: observaciones,
-  });
+  }, clave);
 
 // Solo admin. `cambios` lleva solo lo modificado: minimo y/o notas.
 export const configurarStock = (id, cambios) =>
-  operar("inv_stock_configurar", { p_stock_id: id, p_cambios: cambios });
+  guardar("inv_stock_configurar", { p_stock_id: id, p_cambios: cambios });
 
 // Si en un remito se perdió algo de este artículo en el camino, cuánto se envió
 // y cuánto llegó. Mapa remito_id → { numero, enviada, recibida }.

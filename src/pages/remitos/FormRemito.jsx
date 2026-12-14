@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { claveNueva } from "../../api/guardar";
 import { leerEquipos, leerStock } from "../../api/inventario";
 import { emitirRemito } from "../../api/remitos";
 import { avisoCantidad, leerCantidad, normalizar, numero } from "../../lib/formatos";
@@ -27,6 +28,7 @@ function problema(texto, linea) {
 
 // Resumen antes de emitir.
 function Confirmar({ datos, resumen, onCerrar, onRechazo, onIncierto }) {
+  const [clave] = useState(claveNueva);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
   // No se sabe si se emitió: repetir podría mandar todo dos veces.
@@ -40,7 +42,7 @@ function Confirmar({ datos, resumen, onCerrar, onRechazo, onIncierto }) {
     if (guardando || error) return;
     setGuardando(true);
     try {
-      const remito = await emitirRemito(datos);
+      const remito = await emitirRemito(datos, clave);
       navegar(`/remitos/${remito.numero}`);
     } catch (e) {
       // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.

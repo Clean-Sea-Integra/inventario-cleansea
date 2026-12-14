@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { claveNueva } from "../../api/guardar";
 import { ajustarStock, configurarStock, consumirStock, ingresarStock, perderStock } from "../../api/inventario";
 import { avisoCantidad, leerCantidad, numero } from "../../lib/formatos";
 import Dialogo from "../../components/Dialogo";
@@ -8,7 +9,7 @@ const ACCIONES = {
     titulo: "Consumo",
     campo: "Cantidad usada",
     boton: "Registrar consumo",
-    ejecutar: (l, n, v) => consumirStock(l.id, n, v.motivo, v.observaciones),
+    ejecutar: (l, n, v, clave) => consumirStock(l.id, n, v.motivo, v.observaciones, clave),
   },
   perdida: {
     titulo: "Pérdida",
@@ -16,21 +17,21 @@ const ACCIONES = {
     boton: "Registrar pérdida",
     peligro: true,
     pideMotivo: true,
-    ejecutar: (l, n, v) => perderStock(l.id, n, v.motivo, v.observaciones),
+    ejecutar: (l, n, v, clave) => perderStock(l.id, n, v.motivo, v.observaciones, clave),
   },
   ajuste: {
     titulo: "Ajuste",
     campo: "Cantidad contada",
     boton: "Ajustar",
     pideMotivo: true,
-    ejecutar: (l, n, v) => ajustarStock(l.id, n, v.motivo, v.observaciones),
+    ejecutar: (l, n, v, clave) => ajustarStock(l.id, n, v.motivo, v.observaciones, clave),
   },
   ingreso: {
     titulo: "Ingreso",
     campo: "Cantidad que entra",
     boton: "Registrar ingreso",
     sinMotivo: true,
-    ejecutar: (l, n, v) => ingresarStock(l.articulo_id, l.ubicacion_id, n, l.lugar_id, v.observaciones),
+    ejecutar: (l, n, v, clave) => ingresarStock(l.articulo_id, l.ubicacion_id, n, l.lugar_id, v.observaciones, clave),
   },
   // No cambia la cantidad ni deja movimiento.
   configurar: {
@@ -74,6 +75,7 @@ const VACIO = { cantidad: "", motivo: "", observaciones: "", minimo: "", notas: 
 
 // Operaciones sobre una línea de stock.
 export default function AccionStock({ linea, esAdmin, onCerrar, onHecho }) {
+  const [claveGuardado] = useState(claveNueva);
   const [tipo, setTipo] = useState("consumo");
   const [valores, setValores] = useState(VACIO);
   const [guardando, setGuardando] = useState(false);
@@ -121,7 +123,7 @@ export default function AccionStock({ linea, esAdmin, onCerrar, onHecho }) {
     setError(null);
     try {
       if (configurando) await configurarStock(linea.id, cambiosDe(valores, linea));
-      else await ejecutar(linea, cantidad, valores);
+      else await ejecutar(linea, cantidad, valores, claveGuardado);
       onHecho();
     } catch (e) {
       // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.

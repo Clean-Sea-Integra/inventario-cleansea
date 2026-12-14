@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { claveNueva } from "../../api/guardar";
 import { altaEquipo, editarEquipo, leerOpciones } from "../../api/inventario";
 import Dialogo from "../../components/Dialogo";
 import SelectorArticulo from "../../components/SelectorArticulo";
@@ -33,6 +34,7 @@ const EDITABLES = ["articulo_id", "lugar_id", "fabricante", "numero_serie", "met
 export default function FormEquipo({ equipo, onCerrar, onHecho, onFallo }) {
   const alta = !equipo;
   const [iniciales] = useState(() => inicialesDe(equipo));
+  const [clave] = useState(claveNueva);
   const [valores, setValores] = useState(iniciales);
   const [opciones, setOpciones] = useState(null);
   const [intento, setIntento] = useState(0);
@@ -71,9 +73,9 @@ export default function FormEquipo({ equipo, onCerrar, onHecho, onFallo }) {
       const observaciones = valores.observaciones.trim() || null;
       if (alta) {
         const datos = Object.fromEntries(Object.entries(valores).map(([c, v]) => [c, paraGuardar(c, v)]));
-        onHecho(await altaEquipo(datos));
+        onHecho(await altaEquipo(datos, clave));
       } else {
-        await editarEquipo(equipo.id, cambios, observaciones);
+        await editarEquipo(equipo.id, cambios, observaciones, clave);
         onHecho();
       }
     } catch (e) {

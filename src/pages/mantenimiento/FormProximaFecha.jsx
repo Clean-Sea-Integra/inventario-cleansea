@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { claveNueva } from "../../api/guardar";
 import { fijarProximoMantenimiento } from "../../api/inventario";
 import { fecha, hoy } from "../../lib/formatos";
 import Dialogo from "../../components/Dialogo";
@@ -6,6 +7,7 @@ import Dialogo from "../../components/Dialogo";
 // `equipo` necesita: id, codigo, articulo y fecha_prox_mant.
 export default function FormProximaFecha({ equipo, onCerrar, onHecho }) {
   const actual = equipo.fecha_prox_mant ?? "";
+  const [clave] = useState(claveNueva);
   const [dia, setDia] = useState(actual);
   const [quitar, setQuitar] = useState(false);
   const [observaciones, setObservaciones] = useState("");
@@ -21,7 +23,7 @@ export default function FormProximaFecha({ equipo, onCerrar, onHecho }) {
     setGuardando(true);
     setError(null);
     try {
-      await fijarProximoMantenimiento(equipo.id, quitar ? null : dia, observaciones);
+      await fijarProximoMantenimiento(equipo.id, quitar ? null : dia, observaciones, clave);
       onHecho();
     } catch (e) {
       // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.

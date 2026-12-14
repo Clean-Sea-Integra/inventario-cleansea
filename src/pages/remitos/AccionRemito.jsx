@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { claveNueva } from "../../api/guardar";
 import { anularRemito, confirmarRemito, rechazarRemito } from "../../api/remitos";
 import { avisoCantidad, leerCantidad, normalizar, numero } from "../../lib/formatos";
 import Dialogo from "../../components/Dialogo";
@@ -13,6 +14,7 @@ const plural = (n, uno, varios) => `${numero(n)} ${n === 1 ? uno : varios}`;
 // Envío de cualquiera de las tres acciones. Después de un error se recarga el
 // remito: alguien pudo cerrarlo, o no saberse si se guardó.
 function useEnvio(onCerrar, onHecho) {
+  const [clave] = useState(claveNueva);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
 
@@ -20,7 +22,7 @@ function useEnvio(onCerrar, onHecho) {
     if (guardando || error) return;
     setGuardando(true);
     try {
-      await operacion();
+      await operacion(clave);
       onHecho();
     } catch (e) {
       // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.
@@ -105,7 +107,7 @@ export function Confirmar({ remito, onCerrar, onHecho }) {
   function confirmar(ev) {
     ev.preventDefault();
     if (falta) return;
-    envio.enviar(() => confirmarRemito(remito.id, {
+    envio.enviar((clave) => confirmarRemito(remito.id, {
       // Solo viaja lo que no llegó completo.
       recibidos: [
         ...[...noLlegaron].map((id) => ({ item_id: id, recibido: false })),
@@ -114,7 +116,7 @@ export function Confirmar({ remito, onCerrar, onHecho }) {
       motivo: hayFaltantes ? valores.motivo : null,
       lugar: valores.lugar || null,
       observaciones: valores.observaciones,
-    }));
+    }, clave));
   }
 
   return (
@@ -202,7 +204,7 @@ export function Devolver({ tipo, remito, onCerrar, onHecho }) {
   function confirmar(ev) {
     ev.preventDefault();
     if (!motivo.trim()) return;
-    envio.enviar(() => ejecutar(remito.id, motivo, observaciones));
+    envio.enviar((clave) => ejecutar(remito.id, motivo, observaciones, clave));
   }
 
   return (

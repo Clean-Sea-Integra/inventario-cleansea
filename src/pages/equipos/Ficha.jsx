@@ -5,6 +5,7 @@ import {
 } from "../../api/inventario";
 import { fecha, numero } from "../../lib/formatos";
 import BadgeEstado from "../../components/BadgeEstado";
+import { claveNueva } from "../../api/guardar";
 import Dialogo from "../../components/Dialogo";
 import FormEquipo from "./FormEquipo";
 import FormMantenimiento from "../mantenimiento/FormMantenimiento";
@@ -13,10 +14,10 @@ import FormProximaFecha from "../mantenimiento/FormProximaFecha";
 const ESTADOS = ["Disponible", "En uso", "En reparación", "Fuera de servicio"];
 
 const ACCIONES = {
-  estado: { titulo: "Cambiar estado", boton: "Cambiar estado", ejecutar: (id, v) => cambiarEstado(id, v.estado, v.observaciones) },
-  baja: { titulo: "Dar de baja", boton: "Dar de baja", peligro: true, ejecutar: (id, v) => darDeBaja(id, v.motivo, v.observaciones) },
-  perdida: { titulo: "Registrar pérdida", boton: "Registrar pérdida", peligro: true, ejecutar: (id, v) => registrarPerdida(id, v.motivo, v.observaciones) },
-  revivir: { titulo: "Revivir equipo", boton: "Revivir", ejecutar: (id, v) => revivir(id, v.observaciones) },
+  estado: { titulo: "Cambiar estado", boton: "Cambiar estado", ejecutar: (id, v, clave) => cambiarEstado(id, v.estado, v.observaciones, clave) },
+  baja: { titulo: "Dar de baja", boton: "Dar de baja", peligro: true, ejecutar: (id, v, clave) => darDeBaja(id, v.motivo, v.observaciones, clave) },
+  perdida: { titulo: "Registrar pérdida", boton: "Registrar pérdida", peligro: true, ejecutar: (id, v, clave) => registrarPerdida(id, v.motivo, v.observaciones, clave) },
+  revivir: { titulo: "Revivir equipo", boton: "Revivir", ejecutar: (id, v, clave) => revivir(id, v.observaciones, clave) },
 };
 
 const TIPOS = {
@@ -75,6 +76,7 @@ function Datos({ lista }) {
 // Cuadro de confirmación de una acción sobre el equipo.
 function Accion({ tipo, equipo, onCerrar, onHecho }) {
   const { titulo, boton, peligro, ejecutar } = ACCIONES[tipo];
+  const [clave] = useState(claveNueva);
   const [valores, setValores] = useState({ estado: "", motivo: "", observaciones: "" });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
@@ -91,7 +93,7 @@ function Accion({ tipo, equipo, onCerrar, onHecho }) {
     setGuardando(true);
     setError(null);
     try {
-      await ejecutar(equipo.id, valores);
+      await ejecutar(equipo.id, valores, clave);
       onHecho();
     } catch (e) {
       // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.

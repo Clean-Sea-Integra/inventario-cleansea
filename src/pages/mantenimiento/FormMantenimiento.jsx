@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { claveNueva } from "../../api/guardar";
 import { registrarMantenimiento } from "../../api/inventario";
 import { fecha, hoy } from "../../lib/formatos";
 import Dialogo from "../../components/Dialogo";
@@ -39,6 +40,7 @@ function avisoEstado(actual, resultado, dia) {
 // `equipo` necesita: id, codigo, articulo, estado, llevaMantenimiento,
 // frecuenciaDias, fecha_ult_mant y fecha_prox_mant.
 export default function FormMantenimiento({ equipo, onCerrar, onHecho }) {
+  const [clave] = useState(claveNueva);
   const [valores, setValores] = useState({
     fecha: hoy(),
     tipo: equipo.llevaMantenimiento ? "" : "correctivo",
@@ -64,7 +66,7 @@ export default function FormMantenimiento({ equipo, onCerrar, onHecho }) {
     setGuardando(true);
     setError(null);
     try {
-      await registrarMantenimiento(equipo.id, valores);
+      await registrarMantenimiento(equipo.id, valores, clave);
       onHecho();
     } catch (e) {
       // P0001 y 42501 son rechazos de la base, con el mensaje ya en castellano.
