@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { supabase } from "./lib/supabase";
-import { leerPerfil, salir } from "./api/sesion";
+import { leerPerfil, salir, tieneClaveTemporal } from "./api/sesion";
+import CambiarClave from "./pages/login/CambiarClave";
 import Login from "./pages/login/Login";
 import Tablero from "./pages/tablero/Tablero";
 import Equipos from "./pages/equipos/Equipos";
@@ -36,12 +37,16 @@ export default function App() {
   // Resultado de la última lectura del perfil, y para qué usuario e intento fue.
   const [lectura, setLectura] = useState(null);
   const [intento, setIntento] = useState(0);
+  const [cambiandoClave, setCambiandoClave] = useState(false);
   const userId = sesion?.user.id;
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_evento, nueva) => {
       setSesion(nueva);
-      if (!nueva) setLectura(null);
+      if (!nueva) {
+        setLectura(null);
+        setCambiandoClave(false);
+      }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -60,9 +65,12 @@ export default function App() {
 
   const lista = lectura?.userId === userId && lectura.intento === intento;
   const perfil = lista ? lectura.perfil : null;
+  const claveTemporal = tieneClaveTemporal(sesion);
 
   let contenido;
-  if (!lista) {
+  if (claveTemporal) {
+    contenido = <CambiarClave email={sesion.user.email} obligatorio />;
+  } else if (!lista) {
     contenido = <Aviso titulo="Cargando…" />;
   } else if (lectura.error) {
     contenido = (
@@ -135,10 +143,19 @@ export default function App() {
         <div className="header-acciones">
           {perfil && <span className="header-nombre">{perfil.nombre}</span>}
           <a className="back-btn" href={PORTAL_URL}>← Volver al portal</a>
+          {!claveTemporal && (
+            <button className="back-btn" aria-label="Cambiar contraseña" onClick={() => setCambiandoClave(true)}>
+              <span className="solo-ancho">Cambiar contraseña</span>
+              <span className="solo-angosto">Clave</span>
+            </button>
+          )}
           <button className="back-btn" onClick={salir}>Salir</button>
         </div>
       </header>
       {contenido}
+      {cambiandoClave && !claveTemporal && (
+        <CambiarClave email={sesion.user.email} onCerrar={() => setCambiandoClave(false)} />
+      )}
     </>
   );
 }

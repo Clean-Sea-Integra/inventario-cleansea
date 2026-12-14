@@ -33,6 +33,12 @@ button.back-btn { font-family: var(--sans); cursor: pointer; }
 .aviso { max-width: 480px; margin: 48px auto; padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; text-align: center; }
 .aviso p { margin-top: 8px; color: var(--muted); font-size: 13px; }
 
+/* Cambiar contraseña: en un cuadro o, si la actual es temporal, como pantalla obligatoria */
+.clave input[type="password"] { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font-family: var(--sans); font-size: 16px; color: var(--text); }
+main.dialogo { margin: 48px auto; background: var(--surface); }
+main.dialogo h1 { font-size: 18px; margin-bottom: 12px; }
+.solo-angosto { display: none; }
+
 @media (max-width: 600px) {
   .header { height: 52px; padding: 0 10px; gap: 8px; }
   .header-brand { gap: 8px; min-width: 0; }
@@ -40,9 +46,11 @@ button.back-btn { font-family: var(--sans); cursor: pointer; }
   .back-btn { padding: 5px 8px; }
   .header-main { font-size: 10px; letter-spacing: .3px; }
   .header-sub { display: none; }
-  .header-nombre { display: none; }
+  .header-nombre, .solo-ancho { display: none; }
+  .solo-angosto { display: inline; }
   .header-logo { width: 28px; height: 28px; }
   .aviso { margin: 24px 12px; }
+  main.dialogo { margin: 24px auto; }
 }
 
 /* A qué base está conectada la app (solo en la computadora de desarrollo) */
