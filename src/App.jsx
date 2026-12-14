@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes } from "react-router-dom";
-import { supabase } from "./lib/supabase";
-import { leerPerfil, salir, tieneClaveTemporal } from "./api/sesion";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { SIN_PERMISO } from "./lib/supabase";
+import { escucharSesion, leerPerfil, salir, tieneClaveTemporal } from "./api/sesion";
 import CambiarClave from "./pages/login/CambiarClave";
 import Login from "./pages/login/Login";
 import Tablero from "./pages/tablero/Tablero";
@@ -44,18 +44,23 @@ export default function App() {
   const [lectura, setLectura] = useState(null);
   const [intento, setIntento] = useState(0);
   const [cambiandoClave, setCambiandoClave] = useState(false);
+  const [vencida, setVencida] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
+  const revisar = useRef(null);
   const userId = sesion?.user.id;
+  const { pathname } = useLocation();
 
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_evento, nueva) => {
-      setSesion(nueva);
-      if (!nueva) {
-        setLectura(null);
-        setCambiandoClave(false);
-      }
-    });
-    return () => data.subscription.unsubscribe();
-  }, []);
+  useEffect(() => escucharSesion((nueva, seVencio) => {
+    setSesion(nueva);
+    setSaliendo(false);
+    if (nueva) {
+      setVencida(false);
+    } else {
+      if (seVencio) setVencida(true);
+      setLectura(null);
+      setCambiandoClave(false);
+    }
+  }), []);
 
   useEffect(() => {
     if (!userId) return;
@@ -66,8 +71,47 @@ export default function App() {
     return () => { vigente = false; };
   }, [userId, intento]);
 
+  // El perfil se vuelve a leer sin interrumpir lo que se está haciendo: al volver a la pestaña, al cambiar de
+  // pantalla y si la base rechaza algo por permisos. Sin esto, a quien le sacan el acceso con la app abierta la
+  // base le devuelve todo vacío y parece que se borró el inventario.
+  useEffect(() => {
+    if (!userId) return;
+    let vigente = true;
+    let enCurso = false;
+    let ultima = Date.now();
+    revisar.current = async (minimo) => {
+      if (enCurso || Date.now() - ultima < minimo) return;
+      enCurso = true;
+      try {
+        const perfil = await leerPerfil();
+        if (vigente) {
+          setLectura((l) => {
+            const igual = l?.perfil?.rol === perfil?.rol && l?.perfil?.nombre === perfil?.nombre;
+            return !l || l.error || igual ? l : { ...l, perfil };
+          });
+        }
+      } catch {
+        // Sin conexión se sigue con el perfil que ya estaba; el permiso lo controla la base.
+      }
+      ultima = Date.now();
+      enCurso = false;
+    };
+    const alVolver = () => { if (document.visibilityState === "visible") revisar.current(5000); };
+    const porPermiso = () => revisar.current(0);
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener(SIN_PERMISO, porPermiso);
+    return () => {
+      vigente = false;
+      revisar.current = null;
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener(SIN_PERMISO, porPermiso);
+    };
+  }, [userId]);
+
+  useEffect(() => { revisar.current?.(15000); }, [pathname]);
+
   if (sesion === undefined) return <Aviso titulo="Cargando…" />;
-  if (!sesion) return <Login />;
+  if (!sesion) return <Login vencida={vencida} />;
 
   const lista = lectura?.userId === userId && lectura.intento === intento;
   const perfil = lista ? lectura.perfil : null;
@@ -159,7 +203,8 @@ export default function App() {
             </button>
           )}
           <span className="portalbar-sep" />
-          <button className="portalbar-boton" aria-label="Cerrar sesión" onClick={salir}>
+          <button className="portalbar-boton" aria-label="Cerrar sesión" disabled={saliendo}
+            onClick={() => { setSaliendo(true); salir(); }}>
             <span className="solo-ancho">Cerrar sesión</span>
             <span className="solo-angosto">Salir</span>
           </button>

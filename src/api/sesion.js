@@ -1,7 +1,11 @@
 import { supabase } from "../lib/supabase";
 
+// Mientras se sale: un cierre propio no lleva explicación, y una renovación en camino no vuelve a entrar.
+let saliendo = false;
+
 // Devuelve null si entró, o el mensaje de error para mostrar.
 export async function ingresar(email, password) {
+  saliendo = false;
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (!error) return null;
   if (error.code === "invalid_credentials") {
@@ -54,9 +58,42 @@ function mensajeDeClave(error) {
   }
 }
 
-// Cierra la sesión solo en este navegador.
-export function salir() {
-  return supabase.auth.signOut({ scope: "local" });
+let alCambiar = () => {};
+const ESPERA_AL_SALIR = 3000;
+
+// Avisa cada cambio de sesión: `avisar(sesion, vencida)`. `vencida` es true si se cerró sin que la
+// persona lo pidiera acá (venció, la cerraron o salió desde otra pestaña). Devuelve cómo dejar de escuchar.
+export function escucharSesion(avisar) {
+  alCambiar = avisar;
+  const { data } = supabase.auth.onAuthStateChange((evento, sesion) => {
+    if (sesion && saliendo) return;
+    avisar(sesion, evento === "SIGNED_OUT" && !saliendo);
+  });
+  // Otra pestaña salió sin conexión: borró la sesión guardada y Supabase no lo avisa.
+  const guardado = (e) => { if (e.key === supabase.storageKey && e.newValue === null) avisar(null, true); };
+  window.addEventListener("storage", guardado);
+  return () => {
+    data.subscription.unsubscribe();
+    window.removeEventListener("storage", guardado);
+  };
+}
+
+// Cierra la sesión solo en este navegador. Sin conexión, Supabase la deja abierta: en ese caso, o si
+// tarda, se borra la sesión guardada acá, así nadie sigue usando la cuenta en una computadora compartida.
+export async function salir() {
+  saliendo = true;
+  const cierre = supabase.auth.signOut({ scope: "local" }).catch((error) => ({ error }));
+  const tarda = new Promise((listo) => { setTimeout(() => listo({ error: true }), ESPERA_AL_SALIR); });
+  const { error } = await Promise.race([cierre, tarda]);
+  if (error) {
+    localStorage.removeItem(supabase.storageKey);
+    alCambiar(null, false);
+  }
+  // Si el cierre lento termina mal, pudo haber guardado la sesión renovada.
+  cierre.then((fin) => {
+    if (fin.error && saliendo) localStorage.removeItem(supabase.storageKey);
+    saliendo = false;
+  });
 }
 
 // Nombre y rol con el que entra el usuario logueado. Devuelve null si no tiene acceso.

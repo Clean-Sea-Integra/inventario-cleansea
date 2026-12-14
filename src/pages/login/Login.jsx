@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ingresar } from "../../api/sesion";
 import "./login.css";
 
-export default function Login() {
+// `vencida`: la sesión se cerró sin que la persona lo pidiera en esta pestaña.
+export default function Login({ vencida }) {
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
   const [error, setError] = useState("");
@@ -43,6 +44,9 @@ export default function Login() {
           <form className="lcard" onSubmit={enviar}>
             <div className="lct">Acceso al sistema</div>
             <div className="lcs">Solo personal autorizado</div>
+            {vencida && !error && (
+              <div className="lerr" role="status">Tu sesión venció o se cerró. Ingresá de nuevo para seguir.</div>
+            )}
             {error && <div className="lerr" role="alert">{error}</div>}
             <div className="lfg">
               <label htmlFor="email">Email</label>
