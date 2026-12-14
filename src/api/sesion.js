@@ -13,7 +13,8 @@ export async function ingresar(email, password) {
   return "No se pudo ingresar. Verificá tu red e intentá nuevamente.";
 }
 
-export const LARGO_MINIMO_CLAVE = 10;
+// El mismo que exige Supabase. Los otros módulos de Integra no tienen un mínimo propio.
+export const LARGO_MINIMO_CLAVE = 6;
 
 // La marca la pone docs/clave-temporal.sql y la borra cambiarClave.
 export function tieneClaveTemporal(sesion) {
