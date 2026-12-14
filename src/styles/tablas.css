@@ -279,3 +279,9 @@
 .perdidas-mes { margin-bottom: 12px; }
 .perdidas-mes h3 { font-size: 12px; font-weight: 700; margin: 10px 0 6px; }
 .tabla .motivo { overflow-wrap: anywhere; }
+
+/* Admin · artículos: alias dentro del cuadro de edición */
+.alias { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); }
+.alias h3 { font-size: 13px; margin-bottom: 4px; }
+.alias-nuevo { display: flex; gap: 8px; margin-top: 8px; }
+.alias-nuevo input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: var(--sans); font-size: 13px; }

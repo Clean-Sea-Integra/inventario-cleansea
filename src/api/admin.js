@@ -74,3 +74,58 @@ export async function guardarLugar(id, cambios) {
   if (error) throw error;
   return data;
 }
+
+// Catálogo completo (también inactivos) con familia, subtipo, alias y lo que tiene cada artículo:
+// equipos activos y líneas de stock con cantidad (para mostrar), y si tiene algún equipo o línea de
+// stock de cualquier tipo (`conStock`: entonces el control y la unidad no se pueden cambiar).
+export async function leerArticulos() {
+  const [catalogo, familias, subtipos, alias, equipos, stock] = await Promise.all([
+    leerTodo("inv_catalogo", "id, nombre, familia_id, subtipo_id, fabricante, modelo, capacidad, unidad_medida, control, "
+      + "lleva_mantenimiento, frecuencia_mant_dias, activo, actualizado_en"),
+    leerTodo("inv_familias", "id, nombre, activo"),
+    leerTodo("inv_subtipos", "id, familia_id, nombre, activo"),
+    leerTodo("inv_alias", "id, articulo_id, alias"),
+    leerTodo("inv_equipos", "id, articulo_id, activo"),
+    leerTodo("inv_stock", "id, articulo_id, cantidad"),
+  ]);
+  const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
+  const familiaPorId = new Map(familias.map((f) => [f.id, f]));
+  const subtipoPorId = new Map(subtipos.map((s) => [s.id, s]));
+  const aliasDe = new Map();
+  for (const a of alias) aliasDe.set(a.articulo_id, [...(aliasDe.get(a.articulo_id) ?? []), a]);
+  const equiposDe = contar(equipos, "articulo_id");
+  const equiposActivos = contar(equipos.filter((e) => e.activo), "articulo_id");
+  const lineasDe = contar(stock, "articulo_id");
+  const lineasConCantidad = contar(stock.filter((s) => s.cantidad > 0), "articulo_id");
+
+  return {
+    familias: [...familias].sort(porNombre),
+    subtipos: [...subtipos].sort(porNombre),
+    articulos: catalogo.sort(porNombre).map((a) => ({
+      ...a,
+      familia: familiaPorId.get(a.familia_id)?.nombre ?? "",
+      subtipo: subtipoPorId.get(a.subtipo_id)?.nombre ?? "",
+      alias: (aliasDe.get(a.id) ?? []).sort((x, y) => x.alias.localeCompare(y.alias, "es")),
+      equipos: equiposActivos.get(a.id) ?? 0,
+      lineas: lineasConCantidad.get(a.id) ?? 0,
+      conStock: (equiposDe.get(a.id) ?? 0) + (lineasDe.get(a.id) ?? 0) > 0,
+    })),
+  };
+}
+
+export async function guardarArticulo(id, cambios) {
+  const { data, error } = await supabase.rpc("inv_admin_articulo_guardar", { p_id: id, p_cambios: cambios });
+  if (error) throw error;
+  return data;
+}
+
+export async function agregarAlias(articuloId, alias) {
+  const { data, error } = await supabase.rpc("inv_admin_alias_agregar", { p_articulo_id: articuloId, p_alias: alias });
+  if (error) throw error;
+  return data;
+}
+
+export async function quitarAlias(aliasId) {
+  const { error } = await supabase.rpc("inv_admin_alias_quitar", { p_alias_id: aliasId });
+  if (error) throw error;
+}
