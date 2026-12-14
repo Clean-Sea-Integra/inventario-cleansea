@@ -25,3 +25,6 @@ dist-ssr
 
 # Claves locales (el repo es público)
 .env
+
+# Se genera con npm run sql:pruebas
+supabase/pruebas/completo.sql

@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:real": "vite --mode real",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sql:pruebas": "node scripts/armar_sql_pruebas.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.1",
