@@ -11,7 +11,7 @@ Hecho con React + Vite, Supabase (base, login y permisos) y Vercel (publicación
 npm install
 npm run dev        # contra la base de pruebas (usa .env.local)
 npm run dev:real   # contra la base real (usa .env.real.local)
-npm run build      # genera la carpeta dist, siempre contra la base publicada
+npm run build      # genera la carpeta dist, contra la base de las variables de entorno
 npm run lint
 ```
 
@@ -19,13 +19,11 @@ Requiere Node 26 (`engines` en `package.json`).
 
 ## Variables de entorno
 
-Solo para la computadora de desarrollo. Van en `.env.local` / `.env.real.local`, que no se suben al repositorio:
+Van en `.env.local` / `.env.real.local` (no se suben al repositorio) o, para la app publicada, en la configuración de Vercel:
 
 - `VITE_SUPABASE_URL`: dirección del proyecto de Supabase.
 - `VITE_SUPABASE_ANON_KEY`: clave pública (anon) del proyecto. Nunca la de servicio.
 - `VITE_ENTORNO`: `pruebas` o `real`; muestra una franja de aviso.
-
-La app publicada no usa estas variables: su base está escrita en `src/lib/basePublicada.js`.
 
 ## Base de datos
 
